@@ -38,7 +38,7 @@ export function PromptBar({ children, onSubmit, onSuccess }: PromptBarProps) {
     <form
       onSubmit={handle}
       noValidate
-      className="flex h-full flex-col justify-between p-4 md:p-5"
+      className="group flex h-full flex-col justify-between p-4 md:p-5"
     >
       <div className="flex flex-col gap-4">
         {/* Inputs container */}
@@ -47,8 +47,8 @@ export function PromptBar({ children, onSubmit, onSuccess }: PromptBarProps) {
         </div>
       </div>
 
-      {/* Action footer with full-width Generate button */}
-      <div className="mt-6 pt-4 border-t border-line">
+      {/* Action footer with full-width Generate button (hidden when module signals data-hide-generate, e.g. carousel step 1) */}
+      <div className="mt-6 pt-4 border-t border-line group-has-[[data-hide-generate]]:hidden">
         <button
           type="submit"
           disabled={sending}

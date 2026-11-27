@@ -124,7 +124,7 @@ export function Workspace({ module }: { module: ModuleConfig }) {
               <div className="mx-auto max-w-xl">
                 <h1 className="text-2xl font-semibold tracking-tight text-white">{NEW_LABEL[module.kind]}</h1>
                 {module.description && <p className="mt-1 mb-6 text-sm text-muted">{module.description}</p>}
-                <div className="rounded-2xl border border-line bg-[#0d0e14]/95 shadow-2xl shadow-black/40">
+                <div className="rounded-3xl border border-white/10 bg-[#0d0e14]/80 backdrop-blur-2xl shadow-[0_16px_48px_rgba(0,0,0,0.6),inset_0_1px_1px_rgba(255,255,255,0.08)]">
                   <PromptBar onSubmit={submit} kind={module.kind} title={module.title} onSuccess={(id) => id && open(id)}>
                     {module.promptFields}
                   </PromptBar>
