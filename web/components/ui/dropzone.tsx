@@ -8,16 +8,17 @@ import { useEffect, useId, useRef, useState } from "react";
  * File picker that keeps its <input name> mounted at all times, so the chosen file is always
  * sent with the form (the card that replaces the drop area must not remove the input).
  */
-export function Dropzone({ name, accept, label, hint, image = false }: { name: string; accept: string; label: string; hint: string; image?: boolean }) {
+export function Dropzone({ name, accept, label, hint, image = false, multiple = false }: { name: string; accept: string; label: string; hint: string; image?: boolean; multiple?: boolean }) {
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
-  const [file, setFile] = useState<File | null>(null);
+  const [files, setFiles] = useState<File[]>([]);
   const [preview, setPreview] = useState<string | null>(null);
+  const file = files[0] ?? null;
 
-  function choose(next: File | null) {
-    if (!next && input.current) input.current.value = "";
-    setFile(next);
-    setPreview(next && image ? URL.createObjectURL(next) : null);
+  function choose(next: File[]) {
+    if (!next.length && input.current) input.current.value = "";
+    setFiles(next);
+    setPreview(next[0] && image ? URL.createObjectURL(next[0]) : null);
   }
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
 
@@ -30,10 +31,10 @@ export function Dropzone({ name, accept, label, hint, image = false }: { name: s
           {preview ? <img src={preview} alt="" className="size-11 rounded-md object-cover" />
             : <span className="grid size-11 place-items-center rounded-md bg-white/5 text-muted"><Upload className="size-4" aria-hidden /></span>}
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm text-white">{file.name}</span>
+            <span className="block truncate text-sm text-white">{file.name}{files.length > 1 && ` +${files.length - 1} more`}</span>
             <span className="text-[11px] text-muted">{size}</span>
           </span>
-          <button type="button" onClick={() => choose(null)} aria-label="Remove file"
+          <button type="button" onClick={() => choose([])} aria-label="Remove file"
             className="rounded-md p-1.5 text-muted hover:bg-white/5 hover:text-white"><X className="size-4" /></button>
         </div>
       ) : (
@@ -44,8 +45,8 @@ export function Dropzone({ name, accept, label, hint, image = false }: { name: s
           <span className="text-[11px] text-muted">{hint}</span>
         </label>
       )}
-      <input ref={input} id={id} type="file" name={name} accept={accept} className="sr-only" aria-label={label}
-        onChange={(e) => choose(e.target.files?.[0] ?? null)} />
+      <input ref={input} id={id} type="file" name={name} accept={accept} multiple={multiple} className="sr-only" aria-label={label}
+        onChange={(e) => choose(Array.from(e.target.files ?? []))} />
     </div>
   );
 }

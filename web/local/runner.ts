@@ -4,8 +4,9 @@ import { spawn } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { extname, join, resolve } from "node:path";
-import type { Job, JobKind, Output } from "@/lib/api-types";
+import type { Category, Job, JobKind, Output } from "@/lib/api-types";
 import { createJob, setLocalHooks } from "@/mock/store";
+import { productExtras } from "@/mock/validate";
 import { runStatus, safeJobFile, understandingMeta } from "./local";
 
 export const LOCAL = process.env.KAIROS_LOCAL === "1";
@@ -53,7 +54,10 @@ export async function startLocalJob(kind: JobKind, form: FormData, input: Record
     return { problem: "The product module is not on this branch.", code: 422 };
   }
   const file = form.get("file") as File;
-  if (file.size > LIMIT[kind]) return { problem: kind === "video" ? "Video must be 2 GB or smaller." : "Image must be 20 MB or smaller.", code: 413 };
+  const extras = kind === "product" ? productExtras(form, input.category as Category) : [];
+  if ([file, ...extras].some((f) => f.size > LIMIT[kind])) {
+    return { problem: kind === "video" ? "Video must be 2 GB or smaller." : "Each image must be 20 MB or smaller.", code: 413 };
+  }
   if (!existsSync(PYTHON)) return { problem: `Python not found at ${PYTHON}. Set KAIROS_PYTHON.`, code: 500 };
 
   const job = createJob(kind, { ...input, local: true });
@@ -66,7 +70,12 @@ export async function startLocalJob(kind: JobKind, form: FormData, input: Record
   if (kind === "video") {
     args = ["-m", "understanding.run", join(dir, source), "--id", job.id, "--out", dir];
   } else {
-    const request = { version: 1, category: input.category, image: source, props: input.props ?? null, n_variants: input.n_variants };
+    const images = [source];
+    for (const [i, f] of extras.entries()) {
+      images.push(`extra${i + 1}${extname(f.name).toLowerCase()}`);
+      await writeFile(join(dir, images[i + 1]), Buffer.from(await f.arrayBuffer()));
+    }
+    const request = { version: 1, category: input.category, images, props: input.props ?? null };
     await writeFile(join(dir, "request.json"), JSON.stringify(request, null, 2));
     args = ["-m", "product", join(dir, "request.json"), join(dir, "result.json")];
   }

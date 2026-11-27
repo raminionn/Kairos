@@ -71,7 +71,7 @@ export function outputsFor(job: Job): Output[] {
     const n = Number(job.input?.n_variants ?? 3);
     return VARIANTS.slice(0, n).map(({ path, ...v }, i) => ({
       id: `${job.id}-v${i + 1}`, job_id: job.id, url: file(path), kind: "product_image",
-      meta: { ...v, category, checks: category === "app" && path ? APP_CHECKS : v.checks },
+      meta: { ...v, category, checks: (category === "mobile" || category === "web") && path ? APP_CHECKS : v.checks },
     }));
   }
   if (job.kind === "video") {
@@ -90,6 +90,6 @@ export function outputsFor(job: Job): Output[] {
 if (db.jobs.length === 0) {
   const past = Date.now() - 60_000;
   createJob("video", { name: "podcast_ep42.mp4" }, past - 2000);
-  createJob("product", { name: "honey_jar.jpg", category: "product", props: "eucalyptus leaves", n_variants: 3 }, past - 1000);
+  createJob("product", { name: "honey_jar.jpg", category: "food", n_variants: 3 }, past - 1000);
   createJob("carousel", { name: "5 funding myths", topic: "5 funding myths" }, past);
 }

@@ -4,7 +4,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-Category = Literal["fashion", "app", "product", "packaging"]
+Category = Literal["food", "beauty", "fashion", "mobile", "web"]  # the 5 templates
 
 
 class _Strict(BaseModel):
@@ -14,9 +14,10 @@ class _Strict(BaseModel):
 class ProductRequest(_Strict):
     version: Literal[1] = 1
     category: Category
-    image: str  # path relative to the request file's folder
+    # Paths relative to the request file's folder. images[0] = main photo or screen.
+    # fashion: images[1] = optional back photo. mobile, web: images[1:] = other screens.
+    images: list[str] = Field(min_length=1, max_length=5)
     props: str | None = None
-    n_variants: int = Field(3, ge=1, le=4)
 
 
 class Checks(_Strict):

@@ -1,6 +1,19 @@
-# placeholder: Ahmad replaces the prompt. The screen MUST stay solid pure green (#00FF00).
-prompt: |
-  Photo of a modern smartphone held in a hand in a bright, tidy workspace. {props}
-  The phone screen is a solid, flat, pure green (#00FF00) with nothing on it, fully visible,
-  no reflections, no glare, no fingers over the screen.
-aspect_ratio: "4:5"
+# Three mockup scenes. Every screen MUST be solid pure green (#00FF00): the real screenshots are pasted on it.
+# {device} smartphone|laptop (from the screenshot shape), {color} brand colour from the screenshot,
+# {cards} floating extra screens (empty when only one screenshot), {props} user text.
+prompts:
+  - |
+    Premium 3D product mockup: a modern {device} standing on a round podium, background in the
+    brand colour {color} with soft studio light. {cards} {props}
+    The {device} screen is solid, flat, pure green (#00FF00), fully visible, no reflections,
+    no glare, nothing covering it.
+  - |
+    Close-up premium mockup of a single modern {device}, slightly angled, on a stone plinth,
+    background in the brand colour {color}, soft light. {props}
+    The screen is solid, flat, pure green (#00FF00), fully visible, no reflections, no glare.
+  - |
+    Wide premium mockup scene seen from a low side angle: a modern {device} on a podium, background
+    gradient in the brand colour {color}, a few soft plants. {cards} {props}
+    The {device} screen is solid, flat, pure green (#00FF00), fully visible, no reflections,
+    no glare, nothing covering it.
+aspect_ratio: "3:2"
