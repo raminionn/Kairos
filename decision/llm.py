@@ -3,6 +3,7 @@
 import hashlib
 import json
 import os
+import threading
 import time
 from pathlib import Path
 from typing import Type, TypeVar
@@ -75,12 +76,14 @@ def complete_json(
     if not api_key:
         raise FatalLLMError("OPENROUTER_API_KEY is not set")
 
-    key = hashlib.sha256(
-        json.dumps([model, messages, schema.__name__], sort_keys=True).encode()
-    ).hexdigest()
+    json_schema = _strict(schema.model_json_schema())
+    key = hashlib.sha256(json.dumps([model, messages, json_schema], sort_keys=True).encode()).hexdigest()
     cached = Path(cache_dir) / f"{key}.json"
     if cached.exists():
-        return schema.model_validate_json(cached.read_text(encoding="utf-8"))
+        try:
+            return schema.model_validate_json(cached.read_text(encoding="utf-8"))
+        except ValidationError:
+            pass  # damaged file (crash mid-write): ask again and overwrite it
 
     body = {
         "model": model,
@@ -88,7 +91,7 @@ def complete_json(
         "temperature": 0,
         "response_format": {
             "type": "json_schema",
-            "json_schema": {"name": schema.__name__, "strict": True, "schema": _strict(schema.model_json_schema())},
+            "json_schema": {"name": schema.__name__, "strict": True, "schema": json_schema},
         },
     }
     client = client or httpx.Client()
@@ -101,6 +104,8 @@ def complete_json(
             error = e
             continue
         cached.parent.mkdir(parents=True, exist_ok=True)
-        cached.write_text(content, encoding="utf-8")
+        tmp = cached.with_name(f"{cached.name}.{os.getpid()}.{threading.get_ident()}.tmp")
+        tmp.write_text(content, encoding="utf-8")
+        os.replace(tmp, cached)  # atomic: a crash never leaves half a file
         return result
     raise LLMError(f"reply does not match {schema.__name__}: {error.error_count()} errors")
