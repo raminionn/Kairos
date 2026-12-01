@@ -9,6 +9,10 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+decision = [
+    "httpx",
+    "numpy",
+]
 product = [
     "httpx",
     "numpy",
