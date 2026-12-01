@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "category": "product",
+  "category": "food",
   "model": "google/gemini-2.5-flash-image",
   "reference_text": "ORGANIC HONEY 500g",
   "variants": [
