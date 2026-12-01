@@ -1,4 +1,4 @@
-"""Image helpers: loading, masks, crops, label OCR, and the threshold check app shots use.
+"""Image helpers: loading, masks, crops and label OCR.
 
 Images are HxWx3 uint8 RGB arrays; masks are HxW bool arrays.
 """
@@ -9,8 +9,6 @@ from pathlib import Path
 import cv2
 import numpy as np
 from PIL import Image, ImageOps
-
-from contracts.product import Checks
 
 
 def load_image(src: Path | bytes) -> np.ndarray:
@@ -43,28 +41,6 @@ def cer(reference: str, hypothesis: str) -> float:
             cur.append(min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (rc != hc)))
         prev = cur
     return prev[-1] / len(ref)
-
-
-# (check name, threshold key, fails when value is above the threshold)
-_RULES = [
-    ("ocr_cer", "ocr_cer_max", True),
-    ("dino_sim", "dino_sim_min", False),
-    ("delta_e", "delta_e_max", True),
-    ("silhouette_iou", "silhouette_iou_min", False),
-    ("ssim", "ssim_min", False),
-]
-
-
-def decide(checks: Checks, thresholds: dict[str, float]) -> list[str]:
-    """Names of failed checks. A None check or a missing threshold is skipped."""
-    failed = []
-    for name, key, upper in _RULES:
-        value, limit = getattr(checks, name), thresholds.get(key)
-        if value is None or limit is None:
-            continue
-        if (value > limit) if upper else (value < limit):
-            failed.append(name)
-    return failed
 
 
 # ---------------------------------------------------------------- model wrappers

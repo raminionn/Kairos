@@ -12,7 +12,7 @@ from PIL import Image
 from contracts.product import ProductResult
 from product import gate, generate
 from product.generate import GenerationError
-from product.run import ProductError, build_prompt, load_config, run
+from product.run import _brand_color, _layout, ProductError, build_prompt, load_config, run
 
 ROOT = __import__("pathlib").Path(__file__).resolve().parents[2]
 
@@ -29,12 +29,6 @@ def disk_image():
     return img
 
 
-def green_scene():
-    img = np.full((300, 400, 3), 128, np.uint8)
-    cv2.fillPoly(img, [np.int32([[150, 50], [260, 70], [250, 260], [140, 240]])], (0, 255, 0))
-    return img
-
-
 @pytest.fixture
 def job(tmp_path, monkeypatch):
     """Job folder with source images; fakes for every model and the API."""
@@ -47,7 +41,7 @@ def job(tmp_path, monkeypatch):
         sizes = [(Image.open(p).size, p.suffix) for p in images]  # temp files are gone after run()
         calls["generate"].append({"prompt": prompt, "key": key, "images": images, "sizes": sizes})
         # queued images go to v1 only: the three shots run in threads, so call order is random
-        nxt = state["images"].pop(0) if state["images"] and key.startswith("v1-") else (green_scene() if "#00FF00" in prompt else disk_image())
+        nxt = state["images"].pop(0) if state["images"] and key.startswith("v1-") else disk_image()
         if isinstance(nxt, Exception):
             raise nxt
         return png(nxt)
@@ -137,48 +131,69 @@ def test_missing_upload(job):
 # ---------------------------------------------------------------- fashion
 
 
-def test_fashion_front_back_closeup_without_ai(job):
+def test_fashion_front_back_closeup_with_ai(job):
     job["state"]["text"] = ["", "MODERN CULTURE"]  # print is on the back
     res = job["go"](category="fashion", images=["source.jpg", "back.jpg"])
     assert [v.id for v in res.variants] == ["v1", "v2", "v3"]
-    assert all(v.passed and v.attempts == 0 for v in res.variants)
-    assert job["calls"]["generate"] == [] and res.model == ""
-    assert res.reference_text == "MODERN CULTURE"
-    v1 = np.asarray(Image.open(job["dir"] / "variants/v1.png"))
-    assert tuple(v1[1, 1]) == (0xE5, 0xE9, 0xEC)
+    assert all(v.passed and v.attempts == 1 for v in res.variants)
+    assert res.reference_text == "MODERN CULTURE" and res.model
+    calls = job["calls"]["generate"]
+    refs = [[p.name for p in c["images"]] for c in calls]
+    assert refs == [["photo0.png", "cutout0.png"], ["photo1.png", "cutout1.png"], ["photo1.png", "cutout1.png"]]
+    assert "back of the garment" in calls[1]["prompt"] and "Close-up" in calls[2]["prompt"]
+    assert all('The print reads exactly "MODERN CULTURE"' in c["prompt"] for c in calls)
 
 
-def test_fashion_without_back_gives_two_shots(job):
+def test_fashion_without_back_gives_a_fold(job):
+    job["state"]["text"] = ["a"]  # OCR noise only: no print text in the prompt
     res = job["go"](category="fashion")
-    assert [v.id for v in res.variants] == ["v1", "v2"]
+    assert [v.id for v in res.variants] == ["v1", "v2", "v3"]
+    calls = job["calls"]["generate"]
+    assert "folded" in calls[1]["prompt"]
+    assert not any("print reads" in c["prompt"] for c in calls)
 
 
 # ---------------------------------------------------------------- app
 
 
-def test_app_three_scenes_with_pasted_screen(job):
+def test_app_three_scenes_from_screenshots(job):
     Image.fromarray(np.full((800, 400, 3), (30, 60, 220), np.uint8)).save(job["dir"] / "screen.png")
     res = job["go"](category="mobile", images=["screen.png"])
     assert [v.id for v in res.variants] == ["v1", "v2", "v3"]
-    assert all(v.passed and v.checks.ssim > 0.9 for v in res.variants)
-    prompts = [c["prompt"] for c in job["calls"]["generate"]]
-    assert all("smartphone" in p and "#1e3cdc" in p for p in prompts)  # mobile template, colour from the screen
-    assert "float" not in prompts[0]  # one screenshot: no floating cards
+    assert all(v.passed and v.attempts == 1 for v in res.variants)
+    calls = job["calls"]["generate"]
+    assert all("smartphone" in c["prompt"] and "#1e3cdc" in c["prompt"] for c in calls)  # colour from the screen
+    assert all("copy each one exactly" in c["prompt"] and "{" not in c["prompt"] for c in calls)
+    assert all([p.name for p in c["images"]] == [f"sheet{k}.png", "screen0.png"] for k, c in enumerate(calls, 1))
+    assert "floating beside it" not in calls[0]["prompt"]  # one screenshot: no floating cards
 
 
-def test_web_asks_for_laptop_and_cards(job):
+def test_brand_color_is_the_accent_of_a_dark_app():
+    img = np.full((100, 100, 3), 30, np.uint8)  # mostly dark grey
+    img[:8] = (223, 86, 52)  # small orange accent
+    assert _brand_color(img) == "#df5634"
+
+
+def test_layout_sheet_puts_the_main_screen_in_the_centre():
+    a, b, c, d = (np.full((200, 100, 3), v, np.uint8) for v in (10, 100, 150, 200))
+    def order(layout, imgs):  # grey value of each tile, left to right, along the middle row
+        sheet = _layout(imgs, layout)
+        row = sheet[sheet.shape[0] // 2, :, 0]
+        return [int(v) for k, v in enumerate(row) if v != 255 and (k == 0 or row[k - 1] == 255)]
+    assert order("three", [a, b, c]) == [100, 10, 150]
+    assert order("three", [a]) == [10, 10, 10]
+    assert order("cards", [a, b, c, d]) == [100, 10, 150, 200]
+    assert order("single", [a, b]) == [10]
+
+
+def test_web_sends_sheet_and_every_screenshot(job):
     for n in ("a.png", "b.png"):
         Image.fromarray(np.full((600, 1000, 3), 200, np.uint8)).save(job["dir"] / n)
     job["go"](category="web", images=["a.png", "b.png"])
-    p = job["calls"]["generate"][0]["prompt"]
-    assert "laptop" in p and "float 1 thin" in p
-
-
-def test_app_no_green_regenerates(job):
-    job["state"]["images"] = [np.full((300, 400, 3), 128, np.uint8)]
-    v = job["go"](category="mobile").variants[0]
-    assert v.passed and v.attempts == 2
-    assert job["calls"]["generate"][1]["key"] == "v1-a1"
+    calls = job["calls"]["generate"]
+    assert "laptop" in calls[0]["prompt"] and "floating browser window" in calls[0]["prompt"]
+    assert [p.name for p in calls[0]["images"]] == ["sheet1.png", "screen0.png", "screen1.png"]
+    assert "floating" not in calls[1]["prompt"]  # laptop alone
 
 
 # ---------------------------------------------------------------- shared

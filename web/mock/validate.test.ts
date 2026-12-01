@@ -29,14 +29,14 @@ describe("validateCreate", () => {
     expect(validateCreate("product", form({ file: file("a.png"), category: "product" }))).toEqual({ ok: false, error: "Pick a template." });
   });
 
-  it("fashion: one back photo gives 3 images, none gives 2, two is too many", () => {
+  it("fashion: always 3 images, two back photos is too many", () => {
     const fd = (backs: string[]) => {
       const f = form({ file: file("front.jpg"), category: "fashion" });
       for (const b of backs) f.append("back", file(b));
       return validateCreate("product", f);
     };
     expect(fd(["back.jpg"])).toMatchObject({ ok: true, input: { n_variants: 3 } });
-    expect(fd([])).toMatchObject({ ok: true, input: { n_variants: 2 } });
+    expect(fd([])).toMatchObject({ ok: true, input: { n_variants: 3 } });
     expect(fd(["b1.jpg", "b2.jpg"])).toEqual({ ok: false, error: "Add only one back photo." });
   });
 

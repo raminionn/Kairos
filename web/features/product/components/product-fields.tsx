@@ -12,8 +12,8 @@ const TEMPLATES: { value: Category; label: string; shots: string; upload: string
     upload: "Front of the pack on a plain background", show: "group-has-[input[value=food]:checked]/product:block" },
   { value: "beauty", label: "Beauty", shots: "White plinth · Leaf-shadow backdrop · Stone with botanicals",
     upload: "Front of the bottle or jar on a plain background", show: "group-has-[input[value=beauty]:checked]/product:block" },
-  { value: "fashion", label: "Clothing", shots: "Front flat · Back flat · Print close-up",
-    upload: "Front of the garment laid flat, at least 1500 px", show: "group-has-[input[value=fashion]:checked]/product:block" },
+  { value: "fashion", label: "Clothing", shots: "Front flat lay · Back flat lay (or folded) · Fabric close-up",
+    upload: "Any clear photo of the front: hanging, worn or laid down", show: "group-has-[input[value=fashion]:checked]/product:block" },
   { value: "mobile", label: "Mobile app", shots: "Phone mockup + your other screens, 3 angles",
     upload: "Full-size home screen screenshot", show: "group-has-[input[value=mobile]:checked]/product:block" },
   { value: "web", label: "Web app", shots: "Laptop mockup + your other pages, 3 angles",
@@ -43,7 +43,7 @@ export function ProductFields() {
         ))}
       </fieldset>
 
-      <Field label="Main image" hint="Never changed">
+      <Field label="Main image" hint="The AI copies it">
         <Dropzone name="file" accept={ACCEPT} label="Choose an image" image hint="JPG, PNG or WebP" />
       </Field>
       {TEMPLATES.map((t) => (
@@ -52,7 +52,7 @@ export function ProductFields() {
 
       <div className="hidden group-has-[input[value=fashion]:checked]/product:block">
         <Field label="Back photo" hint="Optional">
-          <Dropzone name="back" accept={ACCEPT} label="Choose the back view" image hint="Adds a back flat" />
+          <Dropzone name="back" accept={ACCEPT} label="Choose the back view" image hint="Swaps the folded shot for a back flat lay" />
         </Field>
       </div>
       <div className="hidden group-has-[input[value=mobile]:checked]/product:block group-has-[input[value=web]:checked]/product:block">

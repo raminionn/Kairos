@@ -1,8 +1,7 @@
 device: cuda            # cpu also works, slower
 max_retries: 2
 cache_dir: data/cache/product
-models:                 # OpenRouter image model ids (must support input_references). fashion uses no AI.
+models:                 # OpenRouter image model ids (must support input_references)
   app: google/gemini-3.1-flash-image
   product: google/gemini-3.1-flash-image
-thresholds:             # starting values; tuned on the first eval items
-  app:       { ssim_min: 0.90 }
+  fashion: google/gemini-3.1-flash-image

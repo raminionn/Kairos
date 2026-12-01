@@ -2,8 +2,7 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from contracts.product import Checks
-from product.gate import cer, crop, decide, label_text, load_image
+from product.gate import cer, crop, label_text, load_image
 
 
 def disk_mask(size, r, centre):
@@ -18,16 +17,6 @@ def solid(rgb, shape):
 def test_cer_identical_and_one_error():
     assert cer("ORGANIC HONEY", "organic  honey") == 0
     assert cer("HONEY", "HONFY") == pytest.approx(0.2)
-
-
-def test_decide_skips_none_and_reports_failures():
-    t = {"ocr_cer_max": 0.1, "dino_sim_min": 0.8, "delta_e_max": 8, "silhouette_iou_min": 0.85}
-    assert decide(Checks(ocr_cer=None, dino_sim=0.9, delta_e=3, silhouette_iou=0.9), t) == []
-    assert decide(Checks(dino_sim=0.9, delta_e=12, silhouette_iou=0.9), t) == ["delta_e"]
-
-
-def test_decide_missing_threshold_skipped():
-    assert decide(Checks(ssim=0.1), {"dino_sim_min": 0.8}) == []
 
 
 def test_crop_whites_out_background():
