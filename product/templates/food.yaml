@@ -1,0 +1,17 @@
+# Three food ad scenes. The model gets the upload and its cutout as references.
+prompts:
+  - |
+    Bold, playful food advertising photo of the product in the first image standing on a surface
+    in a vivid colour that matches its packaging, hard sunlight with crisp shadows, fresh props that
+    match the flavour or ingredients shown on the product placed around it. {props}
+  - |
+    Top-down flat lay food advertising photo: the product in the first image lying in the centre of
+    a pastel backdrop that matches its packaging, ingredients from its flavour scattered around it,
+    hard sun from one side with long shadows. {props}
+  - |
+    Premium food advertising photo of the product in the first image standing on stacked colour
+    blocks that match its packaging, soft window light with a light streak on the wall behind,
+    a few ingredients from its flavour at its base. {props}
+# Appended to every prompt.
+keep: "Keep the product exactly the same: same shape, colours, label text and logo. Do not add text."
+aspect_ratio: "4:5"

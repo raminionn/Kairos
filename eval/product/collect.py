@@ -44,7 +44,7 @@ def collect(items_csv: Path, out_dir: Path, config: dict) -> Path:
         job = out_dir / f"{n:02d}_{src.stem}"
         job.mkdir(exist_ok=True)
         shutil.copy(src, job / f"source{src.suffix.lower()}")
-        req = {"category": item["category"], "image": f"source{src.suffix.lower()}", "props": item.get("props") or None}
+        req = {"category": item["category"], "images": [f"source{src.suffix.lower()}"], "props": item.get("props") or None}
         (job / "request.json").write_text(json.dumps(req), encoding="utf-8")
         try:
             run_mod.run(job / "request.json", job / "result.json", config)

@@ -1,6 +1,26 @@
-# placeholder: Ahmad replaces the prompt
-prompt: |
-  Website-ready fashion product image of the garment in the first image, shown on a plain light
-  background with soft studio light. {props}
-  Keep the garment exactly the same: same colour, pattern, print, logo and cut.
+# Three clothing e-commerce shots. The model gets the photo (hanging, worn or laid down) and its cutout.
+# prompts: v1 front, v2 back (used when a back photo is given; its photo is then the first image), v3 close-up.
+prompts:
+  - |
+    Professional e-commerce flat lay photo of the garment in the first image, front side up, laid
+    perfectly flat and neatly pressed with no wrinkles, sleeves arranged symmetrically, centred on a
+    plain light grey (#e5e9ec) studio background, shot from directly above, soft even light with a
+    faint natural shadow. {props}
+  - |
+    Professional e-commerce flat lay photo of the back of the garment in the first image, back side
+    up, laid perfectly flat and neatly pressed with no wrinkles, sleeves arranged symmetrically,
+    centred on a plain light grey (#e5e9ec) studio background, shot from directly above, soft even
+    light with a faint natural shadow. {props}
+  - |
+    Close-up e-commerce detail photo of the garment in the first image: the frame is filled with its
+    fabric, showing the weave texture, the pattern and the main print, logo or label sharp and in
+    focus, soft raking light, shallow depth of field. {props}
+# v2 when no back photo is given.
+folded: |
+  Professional e-commerce photo of the garment in the first image neatly folded into a square retail
+  fold with the collar or neckline at the top and the front print or pattern facing up, on a plain
+  light grey (#e5e9ec) studio background, shot from slightly above, soft even light with a faint
+  natural shadow. {props}
+# Appended to every prompt.
+keep: "Keep the garment exactly the same: same colours, pattern, stripes, print, logo, labels, buttons and stitching. No hanger, no mannequin, no person. Do not add text."
 aspect_ratio: "4:5"

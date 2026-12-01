@@ -1,0 +1,24 @@
+# Three laptop mockup scenes. References: a layout sheet (run.py _layout) that shows the screens left
+# to right with the main page in the centre, then every screenshot at full size.
+# {color} vivid accent colour of the main screenshot. {cards} floating browser windows for the other
+# pages (empty with one screenshot). {props} user text.
+prompts:
+  - |  # warm natural: laptop on a podium + floating windows
+    Premium website showcase photo. Copy the layout of the first reference image from left to
+    right. Its large centre page is on one modern silver laptop, open, standing on a round natural
+    stone podium in the centre of the frame, screen facing the camera. {cards} Background: warm
+    studio wall in the vivid brand colour {color}, a soft diagonal light beam across it, a few
+    blurred plants at the edges. {props}
+  - |  # calm daylight: laptop alone on concrete
+    Premium website showcase photo. One modern silver laptop, open, on a raw concrete block, seen
+    from a three-quarter front angle, its screen showing the page in the first reference image.
+    Background: plain soft wall in a light tint of the brand colour {color}, natural daylight. {props}
+  - |  # clean studio: laptop on a desk + floating windows
+    Premium website showcase photo. Copy the layout of the first reference image from left to
+    right. Its large centre page is on one modern silver laptop, open, on a clean light desk, seen
+    from the front. {cards} Background: soft gradient in the brand colour {color}, clean even studio
+    light, a small plant out of focus. {props}
+layouts: [cards, single, cards]
+# Appended to every prompt.
+keep: "The first reference image is only a layout guide: never show it, its white background or its gaps. The other reference images are the same screenshots at full size: copy each one exactly onto its screen as a flat image, with the same layout, text, colours, icons and photos, sharp and readable, filling the whole screen edge to edge, nothing cropped. Every screen faces the camera; never show the back of a device or window. Do not change, invent or translate any UI or text. No green, black or blank screens. Do not add any text, logo or watermark outside the screens."
+aspect_ratio: "3:2"
