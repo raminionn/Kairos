@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from contracts import MediaInfo, Understanding, load_json, save_json
+from contracts import ClipList, MediaInfo, Understanding, load_json, save_json
 
 FIXTURES = Path(__file__).resolve().parents[2] / "fixtures"
 
@@ -113,3 +113,48 @@ def test_understanding_rejects_invalid(route, changes):
 def test_small_overrun_past_duration_is_allowed():
     data = understanding_data(segments=[{"start": 0, "end": 20.5, "text": "ok"}])
     assert Understanding.model_validate(data).segments[0].end == 20.5
+
+
+# --- clips.json
+
+def clips_data(**changes):
+    data = json.loads((FIXTURES / "fake_clips.json").read_text(encoding="utf-8"))
+    data.update(changes)
+    return data
+
+
+def test_clips_fixture_loads():
+    clips = load_json(ClipList, FIXTURES / "fake_clips.json")
+    assert [c.rank for c in clips.clips] == [1, 2]
+
+
+def test_clip_end_after_start():
+    data = clips_data()
+    data["clips"][0]["end"] = data["clips"][0]["start"]
+    with pytest.raises(ValidationError):
+        ClipList.model_validate(data)
+
+
+def test_clip_score_range():
+    data = clips_data()
+    data["clips"][0]["scores"]["hook"] = 11
+    with pytest.raises(ValidationError):
+        ClipList.model_validate(data)
+
+
+def test_ranks_must_be_1_to_n_in_order():
+    data = clips_data()
+    data["clips"][1]["rank"] = 3
+    with pytest.raises(ValidationError):
+        ClipList.model_validate(data)
+
+
+def test_clips_genre_checked():
+    with pytest.raises(ValidationError):
+        ClipList.model_validate(clips_data(genre="podcast"))
+
+
+def test_cut_count_defaults_null():
+    data = clips_data()
+    data["clips"][0]["signals"].pop("cut_count", None)
+    assert ClipList.model_validate(data).clips[0].signals.cut_count is None
