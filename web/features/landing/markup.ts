@@ -232,8 +232,8 @@ export const landingMarkup = `
       <div class="bignum">+<span class="count" data-to="12">0</span><span class="stag" style="background:var(--orange)">Clips per Video</span></div>
       <p>Kairos finds the strongest moments in a long video and ranks them, so you start from the best clip, not from the timeline.</p></div>
     <div class="srow"><div class="sart"><svg viewBox="0 0 210 190"><rect width="210" height="190" fill="#7d84e6"/><g transform="translate(60,34) scale(.62)"><use href="#jar"/></g><g fill="#22c55e"><circle cx="30" cy="50" r="9"/><circle cx="30" cy="80" r="9"/><circle cx="30" cy="110" r="9"/><circle cx="30" cy="140" r="9"/></g></svg></div>
-      <div class="bignum"><span class="count" data-to="4">0</span>X<span class="stag" style="background:var(--pink)">Fidelity Checks</span></div>
-      <p>Every product photo passes four checks — label text, shape, colour and look — before you see it. Failed shots are repaired or regenerated.</p></div>
+      <div class="bignum"><span class="count" data-to="3">0</span>X<span class="stag" style="background:var(--pink)">Ad-Ready Shots</span></div>
+      <p>One upload gives three studio-quality shots, made at the same time. A phone photo of a pack, a shirt or an app screen is enough.</p></div>
     <div class="srow"><div class="sart"><svg viewBox="0 0 210 190"><rect width="210" height="190" fill="#3a0ca8"/><g transform="translate(14,60) scale(.55)"><use href="#clap"/></g><circle cx="150" cy="70" r="40" fill="#cfd4ff"/><path d="M150 70 L150 44 M150 70 L170 82" stroke="#3a0ca8" stroke-width="6" stroke-linecap="round"/></svg></div>
       <div class="bignum">+<span class="count" data-to="40">0</span>h<span class="stag" style="background:var(--violet2)">Saved Weekly</span></div>
       <p>Upload once. Clips, captions, product shots and carousels come back ready to post, with the reasons behind every pick.</p></div>

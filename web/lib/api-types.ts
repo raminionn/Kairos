@@ -18,7 +18,8 @@ export interface Job {
   input?: Record<string, unknown>;
 }
 
-export type Category = "fashion" | "app" | "product" | "packaging";
+/** The 5 product templates (contracts/product.py). */
+export type Category = "food" | "beauty" | "fashion" | "mobile" | "web";
 
 /** Gate scores from contracts/product.py. null = check does not apply. */
 export interface Checks {
