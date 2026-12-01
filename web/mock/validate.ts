@@ -2,7 +2,9 @@ import type { Category, JobKind } from "@/lib/api-types";
 
 const VIDEO_EXT = ["mp4", "mov", "mkv", "webm"];
 const IMAGE_EXT = ["jpg", "jpeg", "png", "webp"];
-const CATEGORIES: Category[] = ["fashion", "app", "product", "packaging"];
+/** Extra photos per template: fashion = back view, mobile/web = other screens (contracts/product.py). */
+export const EXTRA_MAX: Record<Category, number> = { food: 0, beauty: 0, fashion: 1, mobile: 4, web: 4 };
+const CATEGORIES = Object.keys(EXTRA_MAX) as Category[];
 // kairos_carousel values and limits (carousel/kairos_carousel/brief.py, render.py THEMES).
 export const GOALS = ["launch", "tips", "offer", "educate"];
 /** Each theme brings its own brand colour (the form has no colour picker). */
@@ -31,6 +33,12 @@ export function pointRows(form: FormData) {
   }).filter((r) => r.heading || r.detail);
 }
 
+/** Chosen extra photos: "back" for fashion, "extra" for mobile/web. Hidden fields of other templates are ignored. */
+export function productExtras(form: FormData, category: Category): File[] {
+  if (!EXTRA_MAX[category]) return [];
+  return form.getAll(category === "fashion" ? "back" : "extra").filter((f): f is File => typeof f !== "string" && f.size > 0);
+}
+
 /** Same checks the real API makes on POST /jobs/<kind> (system design section 8). */
 export function validateCreate(kind: JobKind, form: FormData): Result {
   if (kind === "video") {
@@ -43,12 +51,14 @@ export function validateCreate(kind: JobKind, form: FormData): Result {
     const name = fileName(form.get("file"));
     if (!name || !IMAGE_EXT.includes(ext(name))) return { ok: false, error: "Image must be jpg, png or webp." };
     const category = text(form, "category") as Category;
-    if (!CATEGORIES.includes(category)) return { ok: false, error: "Pick a category." };
-    const raw = text(form, "n_variants");
-    const n_variants = raw === "" ? 3 : Number(raw);
-    if (!Number.isInteger(n_variants) || n_variants < 1 || n_variants > 4) return { ok: false, error: "Variants must be 1 to 4." };
+    if (!CATEGORIES.includes(category)) return { ok: false, error: "Pick a template." };
+    const extras = productExtras(form, category);
+    if (extras.length > EXTRA_MAX[category]) {
+      return { ok: false, error: category === "fashion" ? "Add only one back photo." : "Add up to 4 more screens." };
+    }
+    if (extras.some((f) => !IMAGE_EXT.includes(ext(f.name)))) return { ok: false, error: "Image must be jpg, png or webp." };
     const props = text(form, "props");
-    return { ok: true, input: { name, category, ...(props && { props }), n_variants } };
+    return { ok: true, input: { name, category, ...(props && { props }), n_variants: 3 } };
   }
 
   // Carousel: the fields kairos_carousel's brief needs (carousel/README.md). Python checks the other

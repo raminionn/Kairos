@@ -1,0 +1,15 @@
+# Three beauty ad scenes. The model gets the upload and its cutout as references.
+prompts:
+  - |
+    Minimal premium beauty advertising photo of the product in the first image standing on a clean
+    white plinth, soft natural daylight, gentle shadows, calm neutral background. {props}
+  - |
+    Beauty advertising photo of the product in the first image on a backdrop in a soft colour from
+    its packaging, hard sunlight with a leaf shadow falling across the scene, fine water droplets on
+    the surface beside it (not on the label). {props}
+  - |
+    Luxury beauty advertising photo of the product in the first image resting on a smooth natural
+    stone, a few botanicals that match its ingredients, soft side light, shallow depth of field. {props}
+# Appended to every prompt.
+keep: "Keep the product exactly the same: same shape, colours, label text and logo. Do not add text."
+aspect_ratio: "4:5"

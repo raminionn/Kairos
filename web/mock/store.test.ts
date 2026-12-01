@@ -46,7 +46,7 @@ describe("store", () => {
 
 describe("outputsFor", () => {
   it("gives one product_image per variant, including an empty-path one", () => {
-    const job = jobAt(createJob("product", { name: "jar.png", category: "product", n_variants: 3 }, T0), T0 + RUN_MS);
+    const job = jobAt(createJob("product", { name: "jar.png", category: "food", n_variants: 3 }, T0), T0 + RUN_MS);
     const outs = outputsFor(job);
     expect(outs).toHaveLength(3);
     expect(outs.every((o) => o.kind === "product_image")).toBe(true);
@@ -54,7 +54,7 @@ describe("outputsFor", () => {
   });
 
   it("gives nothing while the job is running", () => {
-    const job = jobAt(createJob("product", { name: "jar.png", category: "product", n_variants: 3 }, T0), T0 + 4000);
+    const job = jobAt(createJob("product", { name: "jar.png", category: "food", n_variants: 3 }, T0), T0 + 4000);
     expect(outputsFor(job)).toEqual([]);
   });
 });
