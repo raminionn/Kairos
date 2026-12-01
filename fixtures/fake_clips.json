@@ -1,0 +1,38 @@
+{
+  "video_id": "fake_001",
+  "genre": "unknown",
+  "clips": [
+    {
+      "id": "c01",
+      "rank": 1,
+      "start": 0.4,
+      "end": 21.8,
+      "title": "FAKE welcome and topic",
+      "hook_text": "FAKE welcome back to the show",
+      "suggested_caption": "FAKE caption #editing",
+      "scores": {
+        "hook": 7, "self_containment": 8, "emotional_peak": 5,
+        "pacing": 6, "retention_risk": 4, "genre_fit": 7
+      },
+      "signals": { "words_per_sec": 0.61, "audio_energy": 0.52, "cut_count": null },
+      "total": 0.63,
+      "reasons": ["FAKE opens with a greeting", "FAKE states the topic"]
+    },
+    {
+      "id": "c02",
+      "rank": 2,
+      "start": 20.1,
+      "end": 41.5,
+      "title": "FAKE editing talk",
+      "hook_text": "FAKE today we talk about editing",
+      "suggested_caption": "FAKE caption #video",
+      "scores": {
+        "hook": 5, "self_containment": 6, "emotional_peak": 4,
+        "pacing": 5, "retention_risk": 6, "genre_fit": 6
+      },
+      "signals": { "words_per_sec": 0.23, "audio_energy": null, "cut_count": null },
+      "total": 0.41,
+      "reasons": ["FAKE clear topic sentence"]
+    }
+  ]
+}
