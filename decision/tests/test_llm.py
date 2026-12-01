@@ -86,3 +86,27 @@ def test_request_has_temperature_0_and_strict_schema(tmp_path):
     assert fmt["json_schema"]["strict"] is True
     assert fmt["json_schema"]["schema"]["required"] == ["answer"]
     assert fmt["json_schema"]["schema"]["additionalProperties"] is False
+
+
+def test_corrupt_cache_file_is_a_miss(tmp_path):
+    seen = []
+    complete_json("m", MESSAGES, Reply, tmp_path, client_for([ok('{"answer": "x"}')], seen))
+    (cache_file,) = tmp_path.iterdir()
+    cache_file.write_text('{"answ', encoding="utf-8")  # truncated by a crash mid-write
+    client = client_for([ok('{"answer": "y"}')], seen)
+    assert complete_json("m", MESSAGES, Reply, tmp_path, client).answer == "y"
+    assert len(seen) == 2
+
+
+def test_schema_change_is_a_cache_miss(tmp_path):
+    seen = []
+    complete_json("m", MESSAGES, Reply, tmp_path, client_for([ok('{"answer": "x"}')], seen))
+
+    class Reply2(BaseModel):  # same name, new field
+        answer: str
+        extra: int
+
+    Reply2.__name__ = "Reply"
+    client = client_for([ok('{"answer": "x", "extra": 1}')], seen)
+    assert complete_json("m", MESSAGES, Reply2, tmp_path, client).extra == 1
+    assert len(seen) == 2
