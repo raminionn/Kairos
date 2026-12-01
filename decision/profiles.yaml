@@ -1,0 +1,50 @@
+# Genre profiles. A genre block lists only what it changes; everything else comes from default.
+# unknown and other use default. Weights must sum to 1.
+default:
+  criteria: |
+    A strong opening line in the first 3 seconds that makes a viewer stay.
+    One complete idea: it makes sense without anything said before it.
+    A clear payoff: an answer, a surprise, a strong opinion, or a funny moment.
+  min_len: 20
+  max_len: 60
+  wps_band: [2.2, 3.5]   # words per second that feel well paced
+  weights:
+    hook: 0.25
+    self_containment: 0.20
+    emotional_peak: 0.15
+    pacing: 0.10
+    retention_risk: 0.10
+    genre_fit: 0.10
+    words_per_sec: 0.05
+    audio_energy: 0.05
+
+talk:
+  criteria: |
+    A bold claim, a personal story, or a disagreement between speakers.
+    Opens on a question or a strong statement, not on small talk.
+    Ends on the point of the story or the answer, not halfway through.
+
+lecture:
+  criteria: |
+    One concept explained fully: the question, the explanation, and the takeaway.
+    A surprising fact, a clear analogy, or a common mistake works well.
+    No references to slides, earlier lessons, or "as I said before".
+  max_len: 90
+
+vlog:
+  criteria: |
+    A moment that shows something happening: a reveal, a reaction, a result.
+    Personal and emotional moments beat routine narration.
+    Ends on the reaction or result.
+
+gaming:
+  criteria: |
+    A clutch play, a big fail, a funny reaction, or a surprising moment.
+    Loud, fast moments beat calm explanation.
+    Ends right after the payoff.
+
+cooking:
+  criteria: |
+    One clear step or tip with a visible result, or the final dish reveal.
+    A useful trick or a common mistake works well.
+    Ends when the result is shown or the tip is complete.
