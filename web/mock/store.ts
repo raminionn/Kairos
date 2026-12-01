@@ -8,7 +8,7 @@ export const RUN_MS = 8000;
 
 export const STAGES: Record<JobKind, string[]> = {
   video: ["understanding", "finding candidates", "judging clips", "rendering"],
-  product: ["generating", "checking label", "checking look", "repairing"],
+  product: ["reading the upload", "generating 3 shots"],
   carousel: ["planning slides", "rendering slides", "checking layout"],
 };
 

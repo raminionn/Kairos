@@ -37,9 +37,7 @@ export function validateCreate(kind: JobKind, form: FormData): Result {
     }
     if (extras.some((f) => !IMAGE_EXT.includes(ext(f.name)))) return { ok: false, error: "Image must be jpg, png or webp." };
     const props = text(form, "props");
-    // fashion without a back photo gives 2 images (front flat, close-up); everything else gives 3.
-    const n_variants = category === "fashion" && extras.length === 0 ? 2 : 3;
-    return { ok: true, input: { name, category, ...(props && { props }), n_variants } };
+    return { ok: true, input: { name, category, ...(props && { props }), n_variants: 3 } };
   }
 
   const topic = text(form, "topic");

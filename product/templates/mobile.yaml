@@ -1,0 +1,27 @@
+# Three phone mockup scenes, one per inspo. References: a layout sheet (run.py _layout) that shows the
+# screens left to right with the main screen in the centre, then every screenshot at full size.
+# {color} vivid accent colour of the main screenshot. {cards} floating cards for the other screens
+# (empty with one screenshot). {props} user text.
+prompts:
+  - |  # warm natural: 1 hero phone + frameless floating cards
+    Premium app showcase photo. Copy the layout of the first reference image from left to right.
+    Its large centre screen is on one modern smartphone with thin black bezels, standing upright on
+    a round natural stone podium in the centre of the frame, screen facing the camera. {cards}
+    Background: warm studio wall in the vivid brand colour {color}, a soft diagonal light beam
+    across it, a few blurred dried plants and rough rocks at the edges. {props}
+  - |  # dark dramatic: 3 phones floating, side phones tilted out
+    Premium app showcase photo. Three modern smartphones float side by side above a dark round
+    podium, showing the three screens of the first reference image in the same left-to-right order.
+    The centre phone holds its centre screen, is the largest and is in front; the left and right
+    phones tilt outward. Background: deep gradient in the vivid brand colour {color}, dramatic rim
+    light on the phone edges, a soft glow under the podium, one blurred plant at an edge. {props}
+  - |  # pastel glossy: 3 phones standing in a row
+    Premium app showcase photo. Three modern smartphones stand upright in a row on a glossy curved
+    podium, showing the three screens of the first reference image in the same left-to-right order.
+    The centre phone holds its centre screen, slightly higher and in front; all screens face the
+    camera. Background: soft pastel gradient and large smooth curved shapes in a light tint of the
+    brand colour {color}, clean even studio light, glossy reflections. {props}
+layouts: [cards, three, three]
+# Appended to every prompt.
+keep: "The first reference image is only a layout guide: never show it, its white background or its gaps. The other reference images are the same screenshots at full size: copy each one exactly onto its screen as a flat image, with the same layout, text, colours, icons and photos, sharp and readable, filling the whole screen edge to edge, nothing cropped. Every screen faces the camera; never show the back of a device or card. Do not change, invent or translate any UI or text. No green, black or blank screens. Do not add any text, logo or watermark outside the screens."
+aspect_ratio: "3:2"
