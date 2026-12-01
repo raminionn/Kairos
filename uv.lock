@@ -485,6 +485,10 @@ dependencies = [
 ]
 
 [package.optional-dependencies]
+decision = [
+    { name = "httpx" },
+    { name = "numpy" },
+]
 gpu = [
     { name = "einops" },
     { name = "kornia" },
@@ -511,8 +515,10 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "einops", marker = "extra == 'gpu'" },
+    { name = "httpx", marker = "extra == 'decision'" },
     { name = "httpx", marker = "extra == 'product'" },
     { name = "kornia", marker = "extra == 'gpu'" },
+    { name = "numpy", marker = "extra == 'decision'" },
     { name = "numpy", marker = "extra == 'product'" },
     { name = "onnxruntime", marker = "extra == 'product'" },
     { name = "opencv-python-headless", marker = "extra == 'product'" },
@@ -527,7 +533,7 @@ requires-dist = [
     { name = "torchvision", marker = "extra == 'gpu'", index = "https://download.pytorch.org/whl/cu128" },
     { name = "transformers", marker = "extra == 'gpu'" },
 ]
-provides-extras = ["product", "gpu"]
+provides-extras = ["decision", "product", "gpu"]
 
 [package.metadata.requires-dev]
 dev = [{ name = "pytest" }]
