@@ -66,6 +66,12 @@ def test_every_theme_passes_the_layout_guard(theme, tmp_path):
     rep = build_from_brief(b, str(tmp_path))
     assert not rep.errors, rep.summary()
     assert (tmp_path / "carousel.pdf").exists()
+    # Chromium shrinks every PDF page when print layout finds content wider than 1080 px
+    # (e.g. a transform-centred cover stack). 3.125 = 0.75 pt/px / 0.24 base scale: no shrink.
+    import re
+    from pypdf import PdfReader
+    for page in PdfReader(tmp_path / "carousel.pdf").pages:
+        assert re.findall(r"([\d.]+) 0 0 \1 0 [-\d.]+ cm", page.get_contents().get_data().decode("latin1"))[0] == "3.125"
 
 
 def _full(brand):
