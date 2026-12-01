@@ -1,7 +1,7 @@
 models:                 # OpenRouter text model ids (must support strict JSON schema replies)
-  propose: google/gemini-2.5-flash
-  judge: google/gemini-2.5-flash
-  pairwise: google/gemini-2.5-flash
+  propose: google/gemini-3.8-flash
+  judge: google/gemini-3.8-flash
+  pairwise: google/gemini-3.8-flash
 cache_dir: data/cache/decision
 top_n: 10               # clips written to clips.json
 top_k: 6                # clips compared in pairs (both orders)
