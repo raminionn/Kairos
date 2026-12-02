@@ -1,6 +1,6 @@
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { carouselBrief, clipOutputs, runStatus, safeJobFile, understandingMeta } from "./local";
+import { byteRange, carouselBrief, clipOutputs, runStatus, safeJobFile, understandingMeta } from "./local";
 
 const ROOT = resolve("/repo");
 
@@ -79,5 +79,23 @@ describe("clipOutputs", () => {
     expect(o.url).toBe("/files/v1/source.mp4#t=3,25.5");
     expect(o.kind).toBe("clip");
     expect(o.meta).toMatchObject({ rank: 2, thumb_url: "" });
+  });
+});
+
+describe("byteRange", () => {
+  it("reads a normal and an open-ended range", () => {
+    expect(byteRange("bytes=0-99", 1000)).toEqual({ start: 0, end: 99 });
+    expect(byteRange("bytes=500-", 1000)).toEqual({ start: 500, end: 999 });
+    expect(byteRange("bytes=900-5000", 1000)).toEqual({ start: 900, end: 999 });
+  });
+
+  it("returns null when there is no usable range header", () => {
+    expect(byteRange(null, 1000)).toBeNull();
+    expect(byteRange("bytes=-500", 1000)).toBeNull();
+  });
+
+  it("marks ranges outside the file as unsatisfiable", () => {
+    expect(byteRange("bytes=500-100", 1000)).toBe("invalid");
+    expect(byteRange("bytes=1000-", 1000)).toBe("invalid");
   });
 });

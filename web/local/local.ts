@@ -65,3 +65,11 @@ export function clipOutputs(jobId: string, source: string, clips: { id: string; 
   return clips.map((c) => ({ id: `${jobId}-${c.id}`, job_id: jobId, kind: "clip", url: `/files/${jobId}/${source}#t=${c.start},${c.end}`,
     meta: { ...c, thumb_url: "" } as unknown as ClipMeta }));
 }
+
+/** HTTP Range "bytes=start-end" -> inclusive byte span; null = send the whole file; "invalid" = answer 416. */
+export function byteRange(header: string | null, size: number): { start: number; end: number } | null | "invalid" {
+  const m = /^bytes=(\d+)-(\d*)$/.exec(header ?? "");
+  if (!m) return null;
+  const start = Number(m[1]), end = m[2] ? Math.min(Number(m[2]), size - 1) : size - 1;
+  return start > end || start >= size ? "invalid" : { start, end };
+}
