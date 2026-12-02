@@ -30,7 +30,7 @@ export function TranscriptDrawer({ output }: { output: UnderstandingOutput }) {
   return (
     <div>
       <h2 className="font-medium">Video understanding</h2>
-      <p className="mt-1 text-xs text-muted">Real output of the understanding stage. Clips appear here once the decision stage is built.</p>
+      <p className="mt-1 text-xs text-muted">What the video says, with timestamps.</p>
       <div className="mt-4">
         {facts.map(([k, v]) => (
           <div key={k} className="flex justify-between border-b border-line py-1.5 text-sm"><span className="text-muted">{k}</span><b className="font-medium">{v}</b></div>

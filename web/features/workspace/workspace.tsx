@@ -31,6 +31,8 @@ export interface ModuleConfig {
   /** Tile order inside a row; API order when absent. */
   sort?(a: Output, b: Output): number;
   expectedCount(job: Job): number;
+  /** When present, replaces the status box and tile grid of an open project. */
+  renderProject?(job: Job, outputs: Output[], open: (o: Output) => void): React.ReactNode;
 }
 
 /** Reads the optional job id from /<kind>/[[...id]]. Kept tiny so only it waits for the URL. */
@@ -146,7 +148,7 @@ export function Workspace({ module }: { module: ModuleConfig }) {
                   <StatusChip job={activeJob} short />
                 </div>
 
-                {busy && (
+                {!module.renderProject && busy && (
                   <div role="status" className="mb-6 rounded-2xl border border-line bg-[#13141d] p-5">
                     <div className="mb-2 flex justify-between text-sm">
                       <span className="font-medium text-white capitalize">{activeJob.stage ?? "Waiting to start"}…</span>
@@ -174,7 +176,8 @@ export function Workspace({ module }: { module: ModuleConfig }) {
                   </div>
                 )}
 
-                {activeJob.status !== "failed" && <BatchRow job={activeJob} outputs={(outputs[activeJob.id] ?? []).filter(visible).sort(module.sort)}
+                {module.renderProject ? module.renderProject(activeJob, outputs[activeJob.id] ?? [], setSelected)
+                  : activeJob.status !== "failed" && <BatchRow job={activeJob} outputs={(outputs[activeJob.id] ?? []).filter(visible).sort(module.sort)}
                   loaded={activeJob.id in outputs} summary={module.summary(activeJob)} gridClass={module.gridClass}
                   tileAspect={module.tileAspect} expected={module.expectedCount(activeJob)} selectedId={selected?.id}
                   highlight={false} header={false} renderTile={module.renderTile} onSelect={setSelected} />}
