@@ -1,6 +1,6 @@
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { carouselBrief, runStatus, safeJobFile, understandingMeta } from "./local";
+import { carouselBrief, clipOutputs, runStatus, safeJobFile, understandingMeta } from "./local";
 
 const ROOT = resolve("/repo");
 
@@ -69,5 +69,15 @@ describe("carouselBrief", () => {
       cta: { heading: "", button: "Follow" },
       points: [{ heading: "List what must ship", detail: "Only work with a deadline." }, { heading: "Review on Friday", image: "data:image/png;base64,BB" }],
     });
+  });
+});
+
+describe("clipOutputs", () => {
+  it("plays each clip from the source video between its start and end", () => {
+    const [o] = clipOutputs("v1", "source.mp4", [{ id: "c1", rank: 2, start: 3, end: 25.5 }]);
+    expect(o.id).toBe("v1-c1");
+    expect(o.url).toBe("/files/v1/source.mp4#t=3,25.5");
+    expect(o.kind).toBe("clip");
+    expect(o.meta).toMatchObject({ rank: 2, thumb_url: "" });
   });
 });

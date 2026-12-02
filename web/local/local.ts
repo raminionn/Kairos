@@ -1,6 +1,6 @@
 // Pure helpers for the local runner (KAIROS_LOCAL=1). See docs/specs/2026-11-24-web-local-runner-design.md.
 import { isAbsolute, join, relative, resolve } from "node:path";
-import type { JobStatus, UnderstandingMeta } from "@/lib/api-types";
+import type { ClipMeta, JobStatus, Output, UnderstandingMeta } from "@/lib/api-types";
 
 const JOB_ID = /^[\w-]+$/;
 
@@ -58,4 +58,10 @@ export function carouselBrief(input: Record<string, unknown>, images: CarouselIm
     ...(input.cta_heading || input.cta_button ? { cta: { heading: input.cta_heading ?? "", button: input.cta_button ?? "" } } : {}),
     points,
   };
+}
+
+/** contracts/clips.py -> clip outputs. No render stage yet, so each clip plays the source video from start to end. */
+export function clipOutputs(jobId: string, source: string, clips: { id: string; start: number; end: number; [k: string]: unknown }[]): Output[] {
+  return clips.map((c) => ({ id: `${jobId}-${c.id}`, job_id: jobId, kind: "clip", url: `/files/${jobId}/${source}#t=${c.start},${c.end}`,
+    meta: { ...c, thumb_url: "" } as unknown as ClipMeta }));
 }

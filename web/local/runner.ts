@@ -7,16 +7,16 @@ import { extname, join, resolve } from "node:path";
 import type { Category, Job, JobKind, Output } from "@/lib/api-types";
 import { createJob, setLocalHooks } from "@/mock/store";
 import { pointRows, productExtras } from "@/mock/validate";
-import { carouselBrief, runStatus, safeJobFile, understandingMeta } from "./local";
+import { carouselBrief, clipOutputs, runStatus, safeJobFile, understandingMeta } from "./local";
 
 export const LOCAL = process.env.KAIROS_LOCAL === "1";
 export const REPO = resolve(process.cwd(), "..");
 const PYTHON = process.env.KAIROS_PYTHON ?? join(REPO, ".venv", "Scripts", "python.exe");
 const LIMIT = { video: 2 * 1024 ** 3, product: 20 * 1024 ** 2 } as const;
 const STAGE = { video: "transcribing", product: "generating", carousel: "building slides" } as const;
-const OUTPUT = { video: "understanding.json", product: "result.json", carousel: "carousel.pdf" } as const;
+const OUTPUT = { video: "clips.json", product: "result.json", carousel: "carousel.pdf" } as const;
 
-interface Run { kind: JobKind; exitCode: number | null; stderr: string }
+interface Run { kind: JobKind; exitCode: number | null; stderr: string; stage?: string }
 const g = globalThis as typeof globalThis & { __kairosRuns?: Map<string, Run> };
 const runs = (g.__kairosRuns ??= new Map<string, Run>());
 
@@ -30,14 +30,16 @@ setLocalHooks({
       exitCode: run.exitCode, stderrTail: run.stderr,
       outputExists: existsSync(safeJobFile(REPO, job.id, OUTPUT[run.kind]) ?? ""),
     });
-    return { status, error, stage: status === "running" ? STAGE[run.kind] : null, progress: status === "running" ? 50 : status === "done" ? 100 : 0 };
+    return { status, error, stage: status === "running" ? (run.stage ?? STAGE[run.kind]) : null, progress: status === "running" ? 50 : status === "done" ? 100 : 0 };
   },
   outputs(job): Output[] {
     const run = runs.get(job.id);
     if (!run) return [];
     if (run.kind === "video") {
       const u = readJson(safeJobFile(REPO, job.id, "understanding.json"));
-      return u ? [{ id: `${job.id}-u`, job_id: job.id, url: "", kind: "understanding", meta: understandingMeta(u) }] : [];
+      const out: Output[] = u ? [{ id: `${job.id}-u`, job_id: job.id, url: "", kind: "understanding", meta: understandingMeta(u) }] : [];
+      const source = readdirSync(join(REPO, "data", "jobs", job.id)).find((f) => f.startsWith("source.")) ?? "";
+      return [...out, ...clipOutputs(job.id, source, readJson(safeJobFile(REPO, job.id, "clips.json"))?.clips ?? [])];
     }
     if (run.kind === "carousel") {
       const dir = safeJobFile(REPO, job.id, "carousel.pdf");
@@ -100,7 +102,17 @@ export async function startLocalJob(kind: JobKind, form: FormData, input: Record
   const child = spawn(PYTHON, args, { cwd, windowsHide: true, env: { ...process.env, PYTHONIOENCODING: "utf-8" } });
   child.stderr.on("data", (d: Buffer) => { run.stderr = (run.stderr + d.toString()).slice(-4000); });
   child.on("error", (e) => { run.stderr += `\n${e.message}`; run.exitCode = -1; });
-  child.on("close", (code) => { run.exitCode = code ?? -1; });
+  child.on("close", (code) => {
+    if (kind !== "video" || code !== 0) { run.exitCode = code ?? -1; return; }
+    // The video job is two stages: understanding, then decision.
+    run.stage = "finding clips";
+    const next = spawn(PYTHON, ["-m", "decision", join(dir, "understanding.json"), join(dir, "clips.json")],
+      { cwd, windowsHide: true, env: { ...process.env, PYTHONIOENCODING: "utf-8" } });
+    next.stderr.on("data", (d: Buffer) => { run.stderr = (run.stderr + d.toString()).slice(-4000); });
+    next.on("error", (e) => { run.stderr += `
+${e.message}`; run.exitCode = -1; });
+    next.on("close", (c) => { run.exitCode = c ?? -1; });
+  });
   return job;
 }
 
@@ -109,6 +121,6 @@ export function readLocalFile(jobId: string, rel: string): { body: Buffer; type:
   if (!runs.has(jobId)) return null;
   const path = safeJobFile(REPO, jobId, rel);
   if (!path || !existsSync(path)) return null;
-  const type = ({ ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".json": "application/json", ".pdf": "application/pdf" } as Record<string, string>)[extname(path).toLowerCase()] ?? "application/octet-stream";
+  const type = ({ ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".json": "application/json", ".pdf": "application/pdf", ".mp4": "video/mp4", ".mov": "video/quicktime", ".webm": "video/webm" } as Record<string, string>)[extname(path).toLowerCase()] ?? "application/octet-stream";
   return { body: readFileSync(path), type };
 }
