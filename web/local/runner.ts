@@ -1,7 +1,7 @@
 // Local runner: with KAIROS_LOCAL=1 the fake API runs the real Python stages on this machine.
 // Design: docs/specs/2026-11-24-web-local-runner-design.md. Removed when api/ exists.
 import { spawn } from "node:child_process";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { extname, join, resolve } from "node:path";
 import type { Category, Job, JobKind, Output } from "@/lib/api-types";
@@ -116,11 +116,11 @@ ${e.message}`; run.exitCode = -1; });
   return job;
 }
 
-/** Bytes of a real file in a local job folder, or null. */
-export function readLocalFile(jobId: string, rel: string): { body: Buffer; type: string } | null {
+/** A real file in a local job folder (path, size, type), or null. */
+export function readLocalFile(jobId: string, rel: string): { path: string; size: number; type: string } | null {
   if (!runs.has(jobId)) return null;
   const path = safeJobFile(REPO, jobId, rel);
   if (!path || !existsSync(path)) return null;
   const type = ({ ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".json": "application/json", ".pdf": "application/pdf", ".mp4": "video/mp4", ".mov": "video/quicktime", ".webm": "video/webm" } as Record<string, string>)[extname(path).toLowerCase()] ?? "application/octet-stream";
-  return { body: readFileSync(path), type };
+  return { path, size: statSync(path).size, type };
 }
