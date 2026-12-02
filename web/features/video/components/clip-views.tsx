@@ -22,11 +22,17 @@ export function ClipTile({ output }: { output: ClipOutput }) {
   const { meta } = output;
   return (
     <div className="group relative aspect-[9/16] overflow-hidden rounded-2xl border border-line bg-[#12131a] shadow-xs transition-all duration-300 hover:border-lime/40 hover:shadow-lg hover:-translate-y-0.5">
-      <img
-        src={fileUrl(meta.thumb_url)}
-        alt={meta.title}
-        className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
-      />
+      {meta.thumb_url ? (
+        <img
+          src={fileUrl(meta.thumb_url)}
+          alt={meta.title}
+          className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
+        />
+      ) : (
+        /* No render stage yet: show the first frame of the clip. */
+        <video src={fileUrl(output.url)} muted preload="metadata" aria-label={meta.title}
+          className="size-full object-cover transition-transform duration-300 group-hover:scale-105" />
+      )}
       <span className="absolute top-2.5 left-2.5 grid size-7 place-items-center rounded-full bg-lime text-xs font-black text-black shadow-md">
         #{meta.rank}
       </span>
@@ -103,7 +109,7 @@ export function ClipDrawer({ output }: { output: ClipOutput }) {
       <div className="rounded-2xl border border-line bg-[#13141d] p-4 space-y-2.5">
         <div className="flex items-center justify-between border-b border-line pb-2">
           <span className="text-[11px] font-bold tracking-wider text-muted uppercase">Virality scores</span>
-          <span className="font-mono text-xs font-black text-lime">{meta.total.toFixed(2)} / 10</span>
+          <span className="font-mono text-xs font-black text-lime">{meta.total.toFixed(2)}</span>
         </div>
         {SCORES.map(({ key, label }) => (
           <div key={key} className="space-y-1">
