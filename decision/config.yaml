@@ -1,0 +1,10 @@
+models:                 # OpenRouter text model ids (must support strict JSON schema replies)
+  propose: deepseek/deepseek-v4.1-flash
+  judge: deepseek/deepseek-v4.1-flash
+  pairwise: deepseek/deepseek-v4.1-flash
+cache_dir: data/cache/decision
+top_n: 10               # clips written to clips.json
+top_k: 6                # clips compared in pairs (both orders)
+window: 300             # seconds of transcript per propose call
+overlap: 30             # seconds shared by neighbouring windows
+workers: 8              # parallel LLM calls
