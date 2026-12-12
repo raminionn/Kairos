@@ -43,6 +43,21 @@ class Segment(BaseModel):
         return self
 
 
+class Shot(BaseModel):
+    """One camera shot (PySceneDetect): the video between two cuts."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    start: float = Field(ge=0)
+    end: float
+
+    @model_validator(mode="after")
+    def _ordered(self) -> "Shot":
+        if self.end <= self.start:
+            raise ValueError(f"shot {self.start}-{self.end} must end after it starts")
+        return self
+
+
 class Understanding(BaseModel):
     """understanding.json: the time-aligned description of a video passed to the Decision layer.
 
@@ -64,6 +79,7 @@ class Understanding(BaseModel):
     genre_confidence: float = Field(default=0.0, ge=0, le=1)
     words: List[Word] = Field(default_factory=list)
     segments: List[Segment] = Field(default_factory=list)
+    shots: List[Shot] = Field(default_factory=list)  # empty until understanding detects shots
 
     @field_validator("genre")
     @classmethod
@@ -85,7 +101,7 @@ class Understanding(BaseModel):
     @model_validator(mode="after")
     def _timing(self) -> "Understanding":
         limit = self.duration + DURATION_TOLERANCE
-        for name, items in (("words", self.words), ("segments", self.segments)):
+        for name, items in (("words", self.words), ("segments", self.segments), ("shots", self.shots)):
             starts = [i.start for i in items]
             if starts != sorted(starts):
                 raise ValueError(f"{name} must be sorted by start time")
