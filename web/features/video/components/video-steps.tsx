@@ -5,7 +5,7 @@ import { useState } from "react";
 import type { Job, Output } from "@/lib/api-types";
 import { fileUrl } from "@/features/jobs/api";
 import { videoSteps, type StepId } from "../steps";
-import { ClipTile } from "./clip-views";
+import { ClipTile, stayInClip } from "./clip-views";
 import { TranscriptTile } from "./transcript-views";
 
 const LABELS: Record<StepId, string> = { 1: "Upload", 2: "Transcript", 3: "Pick clips", 4: "Final videos" };
@@ -117,7 +117,7 @@ export function VideoSteps({ job, outputs, open }: { job: Job; outputs: Output[]
           <div className={GRID}>
             {steps.picked.map((c) => c.kind === "clip" && (
               <div key={c.id} className="space-y-2">
-                <video src={fileUrl(c.url)} controls preload="metadata"
+                <video src={fileUrl(c.url)} controls preload="metadata" onTimeUpdate={stayInClip}
                   className="aspect-[9/16] w-full rounded-2xl border border-line bg-black object-cover" />
                 <p className="line-clamp-2 text-xs font-bold text-white">{c.meta.title}</p>
                 <a href={fileUrl(c.url.split("#")[0])} download

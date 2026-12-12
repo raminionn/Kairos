@@ -60,9 +60,11 @@ export function carouselBrief(input: Record<string, unknown>, images: CarouselIm
   };
 }
 
-/** contracts/clips.py -> clip outputs. No render stage yet, so each clip plays the source video from start to end. */
-export function clipOutputs(jobId: string, source: string, clips: { id: string; start: number; end: number; [k: string]: unknown }[]): Output[] {
-  return clips.map((c) => ({ id: `${jobId}-${c.id}`, job_id: jobId, kind: "clip", url: `/files/${jobId}/${source}#t=${c.start},${c.end}`,
+/** contracts/clips.py -> clip outputs. A cut clip plays clips/<id>.mp4; otherwise the source video from start to end. */
+export function clipOutputs(jobId: string, source: string, clips: { id: string; start: number; end: number; [k: string]: unknown }[],
+  isCut: (id: string) => boolean = () => false): Output[] {
+  return clips.map((c) => ({ id: `${jobId}-${c.id}`, job_id: jobId, kind: "clip",
+    url: isCut(c.id) ? `/files/${jobId}/clips/${c.id}.mp4` : `/files/${jobId}/${source}#t=${c.start},${c.end}`,
     meta: { ...c, thumb_url: "" } as unknown as ClipMeta }));
 }
 

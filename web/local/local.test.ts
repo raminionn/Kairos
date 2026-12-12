@@ -80,6 +80,12 @@ describe("clipOutputs", () => {
     expect(o.kind).toBe("clip");
     expect(o.meta).toMatchObject({ rank: 2, thumb_url: "" });
   });
+
+  it("plays the cut file when the clip was cut", () => {
+    const clips = [{ id: "c1", start: 3, end: 25.5 }, { id: "c2", start: 30, end: 50 }];
+    const urls = clipOutputs("v1", "source.mp4", clips, (id) => id === "c1").map((o) => o.url);
+    expect(urls).toEqual(["/files/v1/clips/c1.mp4", "/files/v1/source.mp4#t=30,50"]);
+  });
 });
 
 describe("byteRange", () => {

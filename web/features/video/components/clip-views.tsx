@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- media come from the API, not from /public */
 
 import { Check, Copy, Download } from "lucide-react";
-import { useState } from "react";
+import { useState, type SyntheticEvent } from "react";
 import type { ClipMeta, Output } from "@/lib/api-types";
 import { fileUrl } from "@/features/jobs/api";
 
@@ -17,6 +17,16 @@ const SCORES: { key: keyof ClipMeta["scores"]; label: string }[] = [
 ];
 
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+
+/** No render stage yet: a local clip is the whole video plus "#t=start,end". Keep the player inside that range. */
+export function stayInClip(e: SyntheticEvent<HTMLVideoElement>) {
+  const v = e.currentTarget;
+  const m = /#t=([\d.]+),([\d.]+)$/.exec(v.src);
+  if (!m) return;
+  const [start, end] = [Number(m[1]), Number(m[2])];
+  if (v.currentTime < start - 0.5) v.currentTime = start;
+  else if (v.currentTime >= end) { v.pause(); v.currentTime = start; }
+}
 
 export function ClipTile({ output }: { output: ClipOutput }) {
   const { meta } = output;
@@ -66,6 +76,7 @@ export function ClipDrawer({ output }: { output: ClipOutput }) {
       <video
         src={fileUrl(url)}
         controls
+        onTimeUpdate={stayInClip}
         poster={fileUrl(meta.thumb_url)}
         className="aspect-[9/16] w-full rounded-2xl border border-line bg-black object-cover shadow-sm"
       />
