@@ -12,7 +12,7 @@ from pydantic import BaseModel
 from contracts import Clip, ClipList, MediaInfo, Scores, Signals, Understanding, load_json, save_json
 from decision.llm import FatalLLMError, LLMError, complete_json
 from decision.rank import Judged, dedup, rerank
-from decision.score import Profile, load_energy, load_profile, total, words_per_sec
+from decision.score import Profile, cut_count, load_energy, load_profile, total, words_per_sec
 from decision.snap import Candidate, boundaries, merge_close, snap
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -147,6 +147,7 @@ def _judge(u: Understanding, profile: Profile, cands: list[Candidate], energy, l
         signals = Signals(
             words_per_sec=round(words_per_sec(u.words, c.start, c.end), 3),
             audio_energy=None if energy is None else round(energy(c.start, c.end), 3),
+            cut_count=cut_count(u.shots, c.start, c.end),
         )
         return Judged(c.start, c.end, text, total(reply.scores, signals, profile), reply, signals)
 
@@ -167,6 +168,7 @@ def _compare(llm: Llm) -> Callable[[Judged, Judged], str]:
 
 def run(input_path: Path, output_path: Path, config: dict, media_path: Optional[Path] = None,
         llm: Optional[Llm] = None) -> ClipList:
+    Path(output_path).unlink(missing_ok=True)  # a failed run must not leave the last run's clips
     u = load_json(Understanding, input_path)
     profile = load_profile(u.genre)
     llm = llm or _default_llm(config)
