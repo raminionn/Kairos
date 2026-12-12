@@ -1,4 +1,4 @@
-from contracts import Segment, Understanding, Word
+from contracts import Segment, Shot, Understanding, Word
 from decision.snap import Candidate, boundaries, merge_close, snap
 
 
@@ -59,3 +59,16 @@ def test_vision_route_uses_segment_edges():
 def test_merge_close_joins_why():
     merged = merge_close([Candidate(10, 40, "a"), Candidate(10.5, 40.8, "b"), Candidate(50, 80, "c")])
     assert merged == [Candidate(10, 40, "a | b"), Candidate(50, 80, "c")]
+
+
+def test_shots_are_boundaries_when_there_are_no_words():
+    u = Understanding(video_id="t", duration=60, route="vision", speech_ratio=0, asr_confidence=0,
+                      segments=[Segment(start=0, end=60, visual="a cat")],
+                      shots=[Shot(start=0, end=14.2), Shot(start=14.2, end=60)])
+    assert boundaries(u) == ([0, 14.2], [14.2, 60])
+
+
+def test_words_win_over_shots():
+    u = understanding(words(("a.", 0, 1), ("b.", 2, 3)))
+    u.shots = [Shot(start=0, end=1.5), Shot(start=1.5, end=3)]
+    assert boundaries(u) == ([0, 2], [1, 3])

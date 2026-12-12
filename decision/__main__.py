@@ -20,6 +20,8 @@ def main() -> None:
     a = p.parse_args()
     load_dotenv(Path.cwd() / ".env")  # .env in the folder you run from
     config = load_config(a.config)
+    if a.top is not None and a.top < 1:
+        p.error("--top must be 1 or more")
     if a.top:
         config["top_n"] = a.top
     try:

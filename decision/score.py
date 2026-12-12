@@ -3,12 +3,12 @@
 import wave
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable
+from typing import Callable, Optional
 
 import numpy as np
 import yaml
 
-from contracts import Scores, Signals, Word
+from contracts import Scores, Shot, Signals, Word
 
 PROFILES = Path(__file__).with_name("profiles.yaml")
 
@@ -39,6 +39,11 @@ def load_profile(genre: str, path: Path = PROFILES) -> Profile:
 
 def words_per_sec(words: list[Word], start: float, end: float) -> float:
     return sum(start <= w.start < end for w in words) / (end - start)
+
+
+def cut_count(shots: list[Shot], start: float, end: float) -> Optional[int]:
+    """Cuts inside the clip, or None when understanding found no shots."""
+    return sum(start < s.start < end for s in shots) if shots else None
 
 
 def load_energy(wav_path: Path) -> Callable[[float, float], float]:

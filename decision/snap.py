@@ -23,9 +23,11 @@ def _ends_sentence(words: list[Word], i: int) -> bool:
 
 
 def boundaries(u: Understanding) -> tuple[list[float], list[float]]:
-    """Times where a clip may start and end. Word timings when present, else segment edges."""
+    """Times where a clip may start and end: sentence ends from word timings, else shot edges,
+    else segment edges."""
     if not u.words:
-        return [s.start for s in u.segments], [s.end for s in u.segments]
+        edges = u.shots or u.segments
+        return [s.start for s in edges], [s.end for s in edges]
     w = u.words
     stops = [i for i in range(len(w)) if _ends_sentence(w, i)]
     starts = [w[0].start] + [w[i + 1].start for i in stops if i + 1 < len(w)]

@@ -3,7 +3,7 @@ import re
 
 import pytest
 
-from contracts import ClipList, Scores, Segment, Understanding, Word, load_json, save_json
+from contracts import ClipList, Scores, Segment, Shot, Understanding, Word, load_json, save_json
 from decision.llm import FatalLLMError, LLMError
 from decision.run import JudgeReply, PairReply, Proposal, ProposeReply, build_windows, load_config, run
 
@@ -142,3 +142,18 @@ def test_windows_overlap_and_vision_lines():
 def test_top_n_limits_output(tmp_path, config):
     clips = run(write(tmp_path, talk()), tmp_path / "c.json", {**config, "top_n": 2}, llm=FakeLlm()).clips
     assert len(clips) == 2
+
+
+def test_cut_count_from_shots(tmp_path, config):
+    u = talk()
+    u.shots = [Shot(start=s, end=s + 5) for s in range(0, 200, 5)]  # a cut every 5 s
+    clips = run(write(tmp_path, u), tmp_path / "c.json", config, llm=FakeLlm()).clips
+    assert clips and all(c.signals.cut_count == sum(c.start < s < c.end for s in range(0, 200, 5)) for c in clips)
+
+
+def test_fatal_llm_error_removes_old_clips(tmp_path, config):
+    out = tmp_path / "c.json"
+    out.write_text("old", encoding="utf-8")
+    with pytest.raises(FatalLLMError):
+        run(write(tmp_path, talk()), out, config, llm=FakeLlm(fail={("propose", ""): FatalLLMError("no key")}))
+    assert not out.exists()
