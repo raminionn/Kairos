@@ -158,3 +158,12 @@ def test_cut_count_defaults_null():
     data = clips_data()
     data["clips"][0]["signals"].pop("cut_count", None)
     assert ClipList.model_validate(data).clips[0].signals.cut_count is None
+
+
+def test_shots_default_empty_and_validated():
+    data = understanding_data("transcript")
+    assert Understanding.model_validate(data).shots == []
+    with pytest.raises(ValidationError):
+        Understanding.model_validate({**data, "shots": [{"start": 5, "end": 9}, {"start": 0, "end": 5}]})
+    with pytest.raises(ValidationError):
+        Understanding.model_validate({**data, "shots": [{"start": 5, "end": 5}]})
