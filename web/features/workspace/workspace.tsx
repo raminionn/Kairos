@@ -101,7 +101,7 @@ export function Workspace({ module }: { module: ModuleConfig }) {
                   </div>
                   {running && (
                     <div className="mt-2 h-1 overflow-hidden rounded-full bg-white/10">
-                      <div className="h-full rounded-full bg-lime transition-all duration-500" style={{ width: `${Math.max(job.progress, 8)}%` }} />
+                      <div className="h-full w-full animate-pulse rounded-full bg-lime" />
                     </div>
                   )}
                   <p className="mt-1.5 text-[10px] text-muted">{timeAgo(job.created_at)}</p>
@@ -148,12 +148,9 @@ export function Workspace({ module }: { module: ModuleConfig }) {
 
                 {busy && (
                   <div role="status" className="mb-6 rounded-2xl border border-line bg-[#13141d] p-5">
-                    <div className="mb-2 flex justify-between text-sm">
-                      <span className="font-medium text-white capitalize">{activeJob.stage ?? "Waiting to start"}…</span>
-                      <span className="text-muted tabular-nums">{activeJob.progress}%</span>
-                    </div>
+                    <p className="mb-2 text-sm font-medium text-white capitalize">{activeJob.stage ?? "Waiting to start"}…</p>
                     <div className="h-2 overflow-hidden rounded-full bg-white/10">
-                      <div className="h-full rounded-full bg-lime transition-all duration-700" style={{ width: `${Math.max(activeJob.progress, 4)}%` }} />
+                      <div className="h-full w-full animate-pulse rounded-full bg-lime" />
                     </div>
                     <p className="mt-2 text-xs text-muted">Results appear here when they are ready. You can leave this page.</p>
                   </div>
