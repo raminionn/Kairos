@@ -2,9 +2,15 @@ import json
 
 import httpx
 import pytest
+from pydantic import BaseModel
 
 from understanding import openrouter
-from understanding.openrouter import MissingKeyError, OpenRouterError, chat
+from understanding.openrouter import MissingKeyError, OpenRouterError, chat, chat_json
+
+
+class Answer(BaseModel):
+    label: str
+    score: float
 
 FAKE_KEY = "test-key-not-real"
 MESSAGES = [{"role": "user", "content": "hi"}]
@@ -106,6 +112,30 @@ def test_client_errors_are_not_retried(status, waits):
     with pytest.raises(OpenRouterError, match=str(status)):
         chat("some/model", MESSAGES, mock_client(handler))
     assert handler.calls == 1 and waits == []
+
+
+@pytest.mark.parametrize("raw", [
+    '{"label": "talk", "score": 0.8}',
+    '```json\n{"label": "talk", "score": 0.8}\n```',
+    'Sure! {"label": "talk", "score": 0.8} Hope this helps.',
+])
+def test_chat_json_reads_the_object(raw):
+    handler = replies(reply(raw))
+    assert chat_json("some/model", MESSAGES, Answer, mock_client(handler)) == Answer(label="talk", score=0.8)
+    assert handler.calls == 1
+
+
+def test_chat_json_asks_again_after_an_invalid_reply():
+    handler = replies(reply('{"label": "talk"}'), reply('{"label": "talk", "score": 0.5}'))
+    assert chat_json("some/model", MESSAGES, Answer, mock_client(handler)).score == 0.5
+    assert handler.calls == 2
+
+
+def test_chat_json_gives_up_after_two_invalid_replies():
+    handler = replies(reply("no json here"), reply('{"label": 1}'))
+    with pytest.raises(OpenRouterError, match="not valid Answer JSON"):
+        chat_json("some/model", MESSAGES, Answer, mock_client(handler))
+    assert handler.calls == 2
 
 
 @pytest.mark.parametrize("response", [
