@@ -6,9 +6,10 @@ It is never printed, logged or written to a file.
 
 import os
 import time
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Type, TypeVar
 
 import httpx
+from pydantic import BaseModel
 
 from understanding.config import OPENROUTER_KEY_ENV  # importing config also loads .env
 
@@ -19,6 +20,7 @@ BACKOFF_S = (2, 4, 8)  # seconds to wait before try 2, 3 and 4
 _sleep = time.sleep  # replaced in tests so they never wait
 
 Message = Dict[str, Any]
+M = TypeVar("M", bound=BaseModel)
 
 
 class OpenRouterError(Exception):
@@ -49,6 +51,25 @@ def chat(model: str, messages: List[Message], client: Optional[httpx.Client] = N
     if response.status_code != 200:
         raise OpenRouterError(f"OpenRouter error {response.status_code}: {response.text[:200]}")
     return reply_text(response)
+
+
+def chat_json(model: str, messages: List[Message], schema: Type[M], client: Optional[httpx.Client] = None) -> M:
+    """Like chat, but the reply must be JSON matching `schema`. An invalid reply gets one more try."""
+    problem = ""
+    for _ in range(2):
+        try:
+            return parse_json(chat(model, messages, client), schema)
+        except ValueError as e:  # pydantic's ValidationError is a ValueError too
+            problem = str(e).splitlines()[0]
+    raise OpenRouterError(f"reply is not valid {schema.__name__} JSON: {problem}")
+
+
+def parse_json(raw: str, schema: Type[M]) -> M:
+    """Read the JSON object in a reply, ignoring code fences or text around it."""
+    start, end = raw.find("{"), raw.rfind("}")
+    if start == -1 or end < start:
+        raise ValueError("no JSON object in the reply")
+    return schema.model_validate_json(raw[start : end + 1])
 
 
 def post_with_retries(http: httpx.Client, headers: Dict[str, str], body: Dict[str, Any]) -> httpx.Response:
