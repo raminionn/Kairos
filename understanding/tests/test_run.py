@@ -1,6 +1,8 @@
 import sys
+from pathlib import Path
 
-from contracts import MediaInfo, Segment, Word
+import understanding.run as run_module
+from contracts import MediaInfo, Segment, Understanding, Word, load_json
 from understanding.asr import ASRResult
 from understanding.genre import GenreResult
 from understanding.router import RouteDecision
@@ -44,6 +46,14 @@ def test_vision_route_with_stub_is_still_valid():
 def test_both_route_merges():
     u = build("both", VISION)
     assert [(s.text, s.visual) for s in u.segments] == [("hi", "a cat")]
+
+
+def test_out_folder_gets_media_json_next_to_understanding_json(tmp_path, monkeypatch):
+    monkeypatch.setattr(run_module, "ingest", lambda video, video_id=None: MEDIA)
+    monkeypatch.setattr(run_module, "transcribe", lambda media: ASR)
+    out = run_module.run(Path("unused.mp4"), out_dir=tmp_path)
+    assert load_json(Understanding, out).video_id == "t1"
+    assert load_json(MediaInfo, tmp_path / "media.json") == MEDIA
 
 
 def test_whisper_is_not_loaded_by_these_tests():
