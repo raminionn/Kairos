@@ -5,6 +5,7 @@ It is never printed, logged or written to a file.
 """
 
 import os
+import time
 from typing import Any, Dict, List, Optional
 
 import httpx
@@ -13,6 +14,9 @@ from understanding.config import OPENROUTER_KEY_ENV  # importing config also loa
 
 URL = "https://openrouter.ai/api/v1/chat/completions"
 TIMEOUT_S = 60.0
+RETRY_STATUS = {429, 500, 502, 503, 504}  # busy or temporary server trouble
+BACKOFF_S = (2, 4, 8)  # seconds to wait before try 2, 3 and 4
+_sleep = time.sleep  # replaced in tests so they never wait
 
 Message = Dict[str, Any]
 
@@ -38,15 +42,29 @@ def chat(model: str, messages: List[Message], client: Optional[httpx.Client] = N
     body = {"model": model, "messages": messages, "temperature": 0}
     http = client or httpx.Client(timeout=TIMEOUT_S)
     try:
-        response = http.post(URL, headers=headers, json=body)
-    except httpx.HTTPError as e:
-        raise OpenRouterError(f"could not reach OpenRouter: {type(e).__name__}") from None
+        response = post_with_retries(http, headers, body)
     finally:
         if client is None:
             http.close()
     if response.status_code != 200:
         raise OpenRouterError(f"OpenRouter error {response.status_code}: {response.text[:200]}")
     return reply_text(response)
+
+
+def post_with_retries(http: httpx.Client, headers: Dict[str, str], body: Dict[str, Any]) -> httpx.Response:
+    """Retry only when OpenRouter is busy or unreachable; other errors are returned at once."""
+    for wait in (*BACKOFF_S, None):
+        try:
+            response = http.post(URL, headers=headers, json=body)
+            if response.status_code not in RETRY_STATUS:
+                return response
+            error = f"OpenRouter busy ({response.status_code})"
+        except httpx.HTTPError as e:
+            error = f"could not reach OpenRouter: {type(e).__name__}"
+        if wait is None:
+            raise OpenRouterError(f"{error}, gave up after {len(BACKOFF_S) + 1} tries")
+        _sleep(wait)
+    raise AssertionError("unreachable")
 
 
 def reply_text(response: httpx.Response) -> str:
