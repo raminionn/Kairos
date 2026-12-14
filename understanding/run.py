@@ -78,6 +78,7 @@ def run(video: Path, video_id: Optional[str] = None, out_dir: Optional[Path] = N
 
     out_path = Path(out_dir or WORK_DIR / media.video_id) / "understanding.json"
     save_json(understanding, out_path)
+    save_json(media, out_path.with_name("media.json"))  # decision and render look for it next to understanding.json
 
     print(f"video_id  {media.video_id}")
     print(f"route     {decision.route} ({decision.reason})")
