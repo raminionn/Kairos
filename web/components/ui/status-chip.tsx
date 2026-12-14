@@ -17,7 +17,7 @@ const TEXT: Record<Job["status"], string> = {
 /** `short`: no error text (for lists and headers; the page shows the error once in full). */
 export function StatusChip({ job, short = false }: { job: Job; short?: boolean }) {
   const text =
-    job.status === "running" ? `${job.stage ?? "running"} · ${job.progress}%`
+    job.status === "running" ? (job.stage ?? "running")
     : job.status === "failed" ? (short ? "failed" : `failed · ${job.error ?? "unknown error"}`)
     : job.status;
   return (
