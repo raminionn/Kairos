@@ -23,6 +23,28 @@ def fake_key(monkeypatch):
     monkeypatch.setenv("OPENROUTER_API_KEY", FAKE_KEY)
 
 
+@pytest.fixture(autouse=True)
+def waits(monkeypatch):
+    recorded = []
+    monkeypatch.setattr(openrouter, "_sleep", recorded.append)
+    return recorded
+
+
+def replies(*responses):
+    """A handler that answers with the given responses in order and counts the calls."""
+    queue = list(responses)
+
+    def handler(request):
+        handler.calls += 1
+        item = queue.pop(0)
+        if isinstance(item, Exception):
+            raise item
+        return item
+
+    handler.calls = 0
+    return handler
+
+
 def test_missing_key(monkeypatch):
     monkeypatch.delenv("OPENROUTER_API_KEY")
     with pytest.raises(MissingKeyError):
@@ -52,12 +74,38 @@ def test_http_error_does_not_leak_the_key():
     assert "401" in str(e.value) and FAKE_KEY not in str(e.value)
 
 
-def test_network_error():
-    def handler(request):
-        raise httpx.ConnectError("down")
-
+def test_network_error_after_all_retries(waits):
+    handler = replies(*[httpx.ConnectError("down")] * 4)
     with pytest.raises(OpenRouterError, match="could not reach"):
         chat("some/model", MESSAGES, mock_client(handler))
+    assert handler.calls == 4 and waits == [2, 4, 8]
+
+
+def test_busy_then_ok(waits):
+    handler = replies(httpx.Response(429), httpx.Response(503), reply("ok"))
+    assert chat("some/model", MESSAGES, mock_client(handler)) == "ok"
+    assert handler.calls == 3 and waits == [2, 4]
+
+
+def test_network_blip_then_ok(waits):
+    handler = replies(httpx.ReadTimeout("slow"), reply("ok"))
+    assert chat("some/model", MESSAGES, mock_client(handler)) == "ok"
+    assert waits == [2]
+
+
+def test_always_busy_gives_up(waits):
+    handler = replies(*[httpx.Response(503)] * 4)
+    with pytest.raises(OpenRouterError, match="busy"):
+        chat("some/model", MESSAGES, mock_client(handler))
+    assert handler.calls == 4
+
+
+@pytest.mark.parametrize("status", [400, 401, 402, 404])
+def test_client_errors_are_not_retried(status, waits):
+    handler = replies(httpx.Response(status, text="nope"))
+    with pytest.raises(OpenRouterError, match=str(status)):
+        chat("some/model", MESSAGES, mock_client(handler))
+    assert handler.calls == 1 and waits == []
 
 
 @pytest.mark.parametrize("response", [
