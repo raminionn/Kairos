@@ -1,6 +1,6 @@
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { carouselBrief, runStatus, safeJobFile, understandingMeta } from "./local";
+import { byteRange, carouselBrief, clipOutputs, runStatus, safeJobFile, understandingMeta } from "./local";
 
 const ROOT = resolve("/repo");
 
@@ -69,5 +69,39 @@ describe("carouselBrief", () => {
       cta: { heading: "", button: "Follow" },
       points: [{ heading: "List what must ship", detail: "Only work with a deadline." }, { heading: "Review on Friday", image: "data:image/png;base64,BB" }],
     });
+  });
+});
+
+describe("clipOutputs", () => {
+  it("plays each clip from the source video between its start and end", () => {
+    const [o] = clipOutputs("v1", "source.mp4", [{ id: "c1", rank: 2, start: 3, end: 25.5 }]);
+    expect(o.id).toBe("v1-c1");
+    expect(o.url).toBe("/files/v1/source.mp4#t=3,25.5");
+    expect(o.kind).toBe("clip");
+    expect(o.meta).toMatchObject({ rank: 2, thumb_url: "" });
+  });
+
+  it("plays the cut file when the clip was cut", () => {
+    const clips = [{ id: "c1", start: 3, end: 25.5 }, { id: "c2", start: 30, end: 50 }];
+    const urls = clipOutputs("v1", "source.mp4", clips, (id) => id === "c1").map((o) => o.url);
+    expect(urls).toEqual(["/files/v1/clips/c1.mp4", "/files/v1/source.mp4#t=30,50"]);
+  });
+});
+
+describe("byteRange", () => {
+  it("reads a normal and an open-ended range", () => {
+    expect(byteRange("bytes=0-99", 1000)).toEqual({ start: 0, end: 99 });
+    expect(byteRange("bytes=500-", 1000)).toEqual({ start: 500, end: 999 });
+    expect(byteRange("bytes=900-5000", 1000)).toEqual({ start: 900, end: 999 });
+  });
+
+  it("returns null when there is no usable range header", () => {
+    expect(byteRange(null, 1000)).toBeNull();
+    expect(byteRange("bytes=-500", 1000)).toBeNull();
+  });
+
+  it("marks ranges outside the file as unsatisfiable", () => {
+    expect(byteRange("bytes=500-100", 1000)).toBe("invalid");
+    expect(byteRange("bytes=1000-", 1000)).toBe("invalid");
   });
 });

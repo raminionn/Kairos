@@ -1,6 +1,6 @@
 // Pure helpers for the local runner (KAIROS_LOCAL=1). See docs/specs/2026-11-24-web-local-runner-design.md.
 import { isAbsolute, join, relative, resolve } from "node:path";
-import type { JobStatus, UnderstandingMeta } from "@/lib/api-types";
+import type { ClipMeta, JobStatus, Output, UnderstandingMeta } from "@/lib/api-types";
 
 const JOB_ID = /^[\w-]+$/;
 
@@ -58,4 +58,20 @@ export function carouselBrief(input: Record<string, unknown>, images: CarouselIm
     ...(input.cta_heading || input.cta_button ? { cta: { heading: input.cta_heading ?? "", button: input.cta_button ?? "" } } : {}),
     points,
   };
+}
+
+/** contracts/clips.py -> clip outputs. A cut clip plays clips/<id>.mp4; otherwise the source video from start to end. */
+export function clipOutputs(jobId: string, source: string, clips: { id: string; start: number; end: number; [k: string]: unknown }[],
+  isCut: (id: string) => boolean = () => false): Output[] {
+  return clips.map((c) => ({ id: `${jobId}-${c.id}`, job_id: jobId, kind: "clip",
+    url: isCut(c.id) ? `/files/${jobId}/clips/${c.id}.mp4` : `/files/${jobId}/${source}#t=${c.start},${c.end}`,
+    meta: { ...c, thumb_url: "" } as unknown as ClipMeta }));
+}
+
+/** HTTP Range "bytes=start-end" -> inclusive byte span; null = send the whole file; "invalid" = answer 416. */
+export function byteRange(header: string | null, size: number): { start: number; end: number } | null | "invalid" {
+  const m = /^bytes=(\d+)-(\d*)$/.exec(header ?? "");
+  if (!m) return null;
+  const start = Number(m[1]), end = m[2] ? Math.min(Number(m[2]), size - 1) : size - 1;
+  return start > end || start >= size ? "invalid" : { start, end };
 }

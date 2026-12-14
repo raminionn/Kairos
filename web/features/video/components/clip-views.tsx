@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- media come from the API, not from /public */
 
 import { Check, Copy, Download } from "lucide-react";
-import { useState } from "react";
+import { useState, type SyntheticEvent } from "react";
 import type { ClipMeta, Output } from "@/lib/api-types";
 import { fileUrl } from "@/features/jobs/api";
 
@@ -18,15 +18,31 @@ const SCORES: { key: keyof ClipMeta["scores"]; label: string }[] = [
 
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
+/** No render stage yet: a local clip is the whole video plus "#t=start,end". Keep the player inside that range. */
+export function stayInClip(e: SyntheticEvent<HTMLVideoElement>) {
+  const v = e.currentTarget;
+  const m = /#t=([\d.]+),([\d.]+)$/.exec(v.src);
+  if (!m) return;
+  const [start, end] = [Number(m[1]), Number(m[2])];
+  if (v.currentTime < start - 0.5) v.currentTime = start;
+  else if (v.currentTime >= end) { v.pause(); v.currentTime = start; }
+}
+
 export function ClipTile({ output }: { output: ClipOutput }) {
   const { meta } = output;
   return (
     <div className="group relative aspect-[9/16] overflow-hidden rounded-2xl border border-line bg-[#12131a] shadow-xs transition-all duration-300 hover:border-lime/40 hover:shadow-lg hover:-translate-y-0.5">
-      <img
-        src={fileUrl(meta.thumb_url)}
-        alt={meta.title}
-        className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
-      />
+      {meta.thumb_url ? (
+        <img
+          src={fileUrl(meta.thumb_url)}
+          alt={meta.title}
+          className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
+        />
+      ) : (
+        /* No render stage yet: show the first frame of the clip. */
+        <video src={fileUrl(output.url)} muted preload="metadata" aria-label={meta.title}
+          className="size-full object-cover transition-transform duration-300 group-hover:scale-105" />
+      )}
       <span className="absolute top-2.5 left-2.5 grid size-7 place-items-center rounded-full bg-lime text-xs font-black text-black shadow-md">
         #{meta.rank}
       </span>
@@ -60,6 +76,7 @@ export function ClipDrawer({ output }: { output: ClipOutput }) {
       <video
         src={fileUrl(url)}
         controls
+        onTimeUpdate={stayInClip}
         poster={fileUrl(meta.thumb_url)}
         className="aspect-[9/16] w-full rounded-2xl border border-line bg-black object-cover shadow-sm"
       />
@@ -103,7 +120,7 @@ export function ClipDrawer({ output }: { output: ClipOutput }) {
       <div className="rounded-2xl border border-line bg-[#13141d] p-4 space-y-2.5">
         <div className="flex items-center justify-between border-b border-line pb-2">
           <span className="text-[11px] font-bold tracking-wider text-muted uppercase">Virality scores</span>
-          <span className="font-mono text-xs font-black text-lime">{meta.total.toFixed(2)} / 10</span>
+          <span className="font-mono text-xs font-black text-lime">{meta.total.toFixed(2)}</span>
         </div>
         {SCORES.map(({ key, label }) => (
           <div key={key} className="space-y-1">
