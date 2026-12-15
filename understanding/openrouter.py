@@ -16,7 +16,7 @@ from understanding.config import OPENROUTER_KEY_ENV  # importing config also loa
 URL = "https://openrouter.ai/api/v1/chat/completions"
 TIMEOUT_S = 60.0
 RETRY_STATUS = {429, 500, 502, 503, 504}  # busy or temporary server trouble
-BACKOFF_S = (2, 4, 8)  # seconds to wait before try 2, 3 and 4
+BACKOFF_S = (1, 2)  # at most 2 retries: wait 1 s before try 2 and 2 s before try 3, then give up
 _sleep = time.sleep  # replaced in tests so they never wait
 
 Message = Dict[str, Any]
