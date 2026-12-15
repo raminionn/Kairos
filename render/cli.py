@@ -5,6 +5,7 @@ import argparse
 import sys
 from pathlib import Path
 
+from render.captions import CaptionsError, Word, load_words
 from render.ffmpeg import FFmpegError
 from render.models import ClipsFileError, load_clips
 from render.pipeline import ClipResult, render_all
@@ -19,14 +20,41 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("out_dir", type=Path, help="output directory (clips/ is created inside it)")
     p.add_argument("--source", type=Path, default=None,
                    help="source video; overrides any path stored in clips.json")
+    p.add_argument("--understanding", type=Path, default=None,
+                   help="understanding.json with word times, used for captions "
+                        "(default: understanding.json next to clips.json, if it exists)")
+    p.add_argument("--no-captions", action="store_true", help="do not burn in captions")
     return p
 
 
 def _report(r: ClipResult) -> None:
     if r.ok:
-        print(f"  ok     #{r.clip.rank} {r.clip.id} -> {r.video}")
+        tag = " +captions" if r.captions else ""
+        print(f"  ok     #{r.clip.rank} {r.clip.id}{tag} -> {r.video}")
     else:
         print(f"  FAILED #{r.clip.rank} {r.clip.id}: {r.error}", file=sys.stderr)
+
+
+def _find_words(args: argparse.Namespace) -> tuple[list[Word] | None, str | None]:
+    """Returns (words, fatal_error). Auto-detected files only warn; an explicit
+    --understanding that cannot be read is a fatal error."""
+    if args.no_captions:
+        return None, None
+    explicit = args.understanding is not None
+    path = args.understanding or args.clips_json.parent / "understanding.json"
+    if not path.is_file():
+        return None, (f"understanding file not found: {path}" if explicit else None)
+    try:
+        words = load_words(path)
+    except CaptionsError as exc:
+        if explicit:
+            return None, str(exc)
+        print(f"warning: {exc}; rendering without captions", file=sys.stderr)
+        return None, None
+    if not words:
+        print(f"note: no spoken words in {path}; rendering without captions")
+        return None, None
+    return words, None
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -43,9 +71,15 @@ def main(argv: list[str] | None = None) -> int:
         print("error: no source video. Pass --source or put it in clips.json", file=sys.stderr)
         return 2
 
-    print(f"Rendering {len(clips_file.clips)} clip(s) from {source}")
+    words, fatal = _find_words(args)
+    if fatal:
+        print(f"error: {fatal}", file=sys.stderr)
+        return 2
+
+    print(f"Rendering {len(clips_file.clips)} clip(s) from {source}"
+          f"{' with captions' if words else ''}")
     try:
-        results = render_all(clips_file.clips, source, args.out_dir, on_result=_report)
+        results = render_all(clips_file.clips, source, args.out_dir, on_result=_report, words=words)
     except FFmpegError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
