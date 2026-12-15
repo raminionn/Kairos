@@ -80,6 +80,12 @@ def _save(img: np.ndarray, path: Path) -> Path:
     return path
 
 
+def _crop_mask(mask: np.ndarray) -> np.ndarray:
+    """The mask cut to the same box as gate.crop, so it lines up with the cutout."""
+    ys, xs = np.nonzero(mask)
+    return mask[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+
+
 def _mask(img: np.ndarray) -> np.ndarray:
     m = gate.get_mask(img)
     if m.sum() < 0.01 * m.size:
@@ -175,12 +181,13 @@ def run(input_path: Path, output_path: Path, config: dict) -> None:
                                for i, p in enumerate(template["prompts"], 1)])
 
         elif group == "fashion":
-            cuts = [gate.crop(img, _mask(img)) for img in images[:2]]
-            texts = [gate.label_text(gate.read_text(c)) for c in cuts]
+            masks = [gate.clean_mask(_mask(img)) for img in images[:2]]
+            cuts = [gate.crop(img, m) for img, m in zip(images, masks)]
+            texts = [gate.label_text(gate.read_print(c, _crop_mask(m))) for c, m in zip(cuts, masks)]
             best = max(range(len(texts)), key=lambda i: len(texts[i]))  # close-up of the side with the print
             reference_text = texts[best]
-            refs = [[_save(_upload_copy(img), tmp / f"photo{i}.png"), _save(c, tmp / f"cutout{i}.png")]
-                    for i, (img, c) in enumerate(zip(images, cuts))]
+            # Only the clean cutout: the full photo made the model copy the hanger, the floor and other clutter.
+            refs = [[_save(c, tmp / f"cutout{i}.png")] for i, c in enumerate(cuts)]
             keep = template["keep"]
             if reference_text:  # the OCR words in the prompt help the model keep the print exact
                 keep += f' The print reads exactly "{reference_text.replace(chr(34), "")}".'

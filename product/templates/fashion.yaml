@@ -1,4 +1,4 @@
-# Three clothing e-commerce shots. The model gets the photo (hanging, worn or laid down) and its cutout.
+# Three clothing e-commerce shots. The model gets only the clean cutout of the garment (no hanger or background).
 # prompts: v1 front, v2 back (used when a back photo is given; its photo is then the first image), v3 close-up.
 prompts:
   - |
@@ -22,5 +22,5 @@ folded: |
   light grey (#e5e9ec) studio background, shot from slightly above, soft even light with a faint
   natural shadow. {props}
 # Appended to every prompt.
-keep: "Keep the garment exactly the same: same colours, pattern, stripes, print, logo, labels, buttons and stitching. No hanger, no mannequin, no person. Do not add text."
+keep: "The first image is the garment alone, cut out on white. Keep it exactly the same: same colours, pattern, stripes, print, logo, buttons and stitching. Show only this one garment: no hanger, no tags, no mannequin, no person, no other clothes or objects. Do not add any text that is not printed on the garment."
 aspect_ratio: "4:5"
