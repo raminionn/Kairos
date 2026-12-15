@@ -5,6 +5,7 @@ import argparse
 import sys
 from pathlib import Path
 
+from render.crop import load_cuts, load_faces
 from render.ffmpeg import FFmpegError
 from render.models import ClipsFileError, load_clips
 from render.pipeline import ClipResult, render_all
@@ -43,9 +44,14 @@ def main(argv: list[str] | None = None) -> int:
         print("error: no source video. Pass --source or put it in clips.json", file=sys.stderr)
         return 2
 
+    # Optional, next to clips.json: faces.json guides the crop, understanding.json gives the cuts.
+    faces = load_faces(args.clips_json.parent)
+    cuts = load_cuts(args.clips_json.parent)
     print(f"Rendering {len(clips_file.clips)} clip(s) from {source}")
+    if faces is not None:
+        print(f"Face crop: {len(faces.samples)} face samples, {len(cuts)} shot cuts")
     try:
-        results = render_all(clips_file.clips, source, args.out_dir, on_result=_report)
+        results = render_all(clips_file.clips, source, args.out_dir, on_result=_report, faces=faces, cuts=cuts)
     except FFmpegError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
