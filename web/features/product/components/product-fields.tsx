@@ -8,9 +8,9 @@ import type { Category } from "@/lib/api-types";
  * `show` must be literal class names: Tailwind only finds classes written out in full.
  */
 const TEMPLATES: { value: Category; label: string; shots: string; upload: string; show: string }[] = [
-  { value: "food", label: "Food", shots: "Colour surface with props · Top-down flat lay · Colour blocks",
+  { value: "food", label: "Food", shots: "Colour surface with props · Top-down flat lay",
     upload: "Front of the pack on a plain background", show: "group-has-[input[value=food]:checked]/product:block" },
-  { value: "beauty", label: "Beauty", shots: "White plinth · Leaf-shadow backdrop · Stone with botanicals",
+  { value: "beauty", label: "Beauty", shots: "White plinth · Leaf-shadow backdrop",
     upload: "Front of the bottle or jar on a plain background", show: "group-has-[input[value=beauty]:checked]/product:block" },
   { value: "fashion", label: "Clothing", shots: "Front flat lay · Back flat lay (or folded) · Fabric close-up",
     upload: "Any clear photo of the front: hanging, worn or laid down", show: "group-has-[input[value=fashion]:checked]/product:block" },

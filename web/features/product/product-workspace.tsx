@@ -7,7 +7,7 @@ import { ProductDrawer, ProductTile } from "./components/product-views";
 const productModule: ModuleConfig = {
   kind: "product",
   title: "Product shots",
-  description: "Upload a product, a clothing photo or app screens. Kairos builds 3 ad-ready images, the kind brands pay a designer for.",
+  description: "Upload a product, a clothing photo or app screens. Kairos builds ad-ready images, the kind brands pay a designer for.",
   summary: (job) => [job.input?.category, job.input?.props].filter(Boolean).join(" · "),
   gridClass: "grid-cols-2 sm:grid-cols-3 xl:grid-cols-4",
   tileAspect: "aspect-[4/5]",

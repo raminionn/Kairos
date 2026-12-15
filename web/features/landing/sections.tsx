@@ -213,7 +213,7 @@ export function BeforeAfterToggle() {
               <h3>A smarter way to make content</h3>
               <ul>
                 <li><Check size={16} strokeWidth={3} /> Ranked clips, each with the reason it was picked</li>
-                <li><Check size={16} strokeWidth={3} /> Three ad-ready shots from one phone photo</li>
+                <li><Check size={16} strokeWidth={3} /> Ad-ready shots from one phone photo</li>
                 <li><Check size={16} strokeWidth={3} /> A LinkedIn carousel from a video or your notes</li>
               </ul>
             </div>

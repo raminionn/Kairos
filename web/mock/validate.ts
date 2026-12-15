@@ -4,6 +4,8 @@ const VIDEO_EXT = ["mp4", "mov", "mkv", "webm"];
 const IMAGE_EXT = ["jpg", "jpeg", "png", "webp"];
 /** Extra photos per template: fashion = back view, mobile/web = other screens (contracts/product.py). */
 export const EXTRA_MAX: Record<Category, number> = { food: 0, beauty: 0, fashion: 1, mobile: 4, web: 4 };
+/** Images per job: one per prompt in product/templates/<category>.yaml. */
+export const SHOTS: Record<Category, number> = { food: 2, beauty: 2, fashion: 3, mobile: 3, web: 3 };
 const CATEGORIES = Object.keys(EXTRA_MAX) as Category[];
 // kairos_carousel values and limits (carousel/kairos_carousel/brief.py, render.py THEMES).
 export const GOALS = ["launch", "tips", "offer", "educate"];
@@ -59,7 +61,7 @@ export function validateCreate(kind: JobKind, form: FormData): Result {
     }
     if (extras.some((f) => !IMAGE_EXT.includes(ext(f.name)))) return { ok: false, error: "Image must be jpg, png or webp." };
     const props = text(form, "props");
-    return { ok: true, input: { name, category, ...(props && { props }), n_variants: 3 } };
+    return { ok: true, input: { name, category, ...(props && { props }), n_variants: SHOTS[category] } };
   }
 
   // Carousel: the fields kairos_carousel's brief needs (carousel/README.md). Python checks the other
