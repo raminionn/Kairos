@@ -64,6 +64,18 @@ class GenreSettings:
     est_tokens_out: int = 20  # a short JSON reply
 
 
+@dataclass(frozen=True)
+class ShotSettings:
+    """Settings for shot boundary detection (FFmpeg scene filter)."""
+
+    threshold: float = 0.3  # FFmpeg scene score (0 to 1) above which a frame starts a new shot
+    min_shot_s: float = 0.5  # cuts closer than this to the previous one (or to the end) are ignored
+    analysis_width: int = 320  # frames are scaled down to this width first, which makes detection faster
+
+
+SHOTS = ShotSettings()
+
+
 def vision_settings_from_env() -> VisionSettings:
     """Defaults above; KAIROS_VISION_MAX_FRAMES (in .env or the shell) lowers or raises the frame cap."""
     raw = (os.getenv("KAIROS_VISION_MAX_FRAMES") or "").strip()
