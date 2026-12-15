@@ -12,7 +12,7 @@ html,body{background:#d8d8d8}
 .theme-bold .slide--cover,.theme-bold .slide--cta{--bg:var(--accent);--ink:var(--btn-ink);--muted:var(--btn-ink);--dot:rgba(255,255,255,.18)}
 
 /* chrome */
-.chrome-top{position:absolute;left:var(--M);right:var(--M);top:96px;display:flex;justify-content:space-between;align-items:center;
+.chrome-top{position:absolute;left:var(--M);right:var(--M);top:96px;display:flex;justify-content:space-between;align-items:center;gap:32px;
   padding-bottom:22px;border-bottom:4px solid var(--ink);font:700 28px/1.2 var(--f-sans);letter-spacing:.08em}
 .chrome-bottom{position:absolute;left:var(--M);right:var(--M);bottom:96px;display:flex;justify-content:space-between;align-items:center;
   font:600 30px/1.2 var(--f-sans)}

@@ -78,6 +78,7 @@ def build_carousel(source, brand=None, out_dir="out", *, png=True, force=False, 
                     f = out / f"slide-{i + 1:02d}.png"
                     page.locator(f'.slide[data-index="{i}"]').screenshot(path=str(f))
                     rep.files.setdefault("png", []).append(str(f))
+                rep.files.update(_image_exports(out, rep.files["png"]))
             page.emulate_media(media="print")
             pdf = out / "carousel.pdf"
             page.pdf(path=str(pdf), width=f"{W}px", height=f"{H}px", print_background=True,
@@ -96,6 +97,27 @@ def build_carousel(source, brand=None, out_dir="out", *, png=True, force=False, 
     rep.exported = True
     (out / "report.json").write_text(json.dumps([i.__dict__ for i in rep.issues], indent=2), encoding="utf-8")
     return rep
+
+
+def _image_exports(out: Path, pngs: list[str]) -> dict:
+    """Instagram and most schedulers take images, not a PDF: a JPG of every slide, plus one zip each."""
+    import zipfile
+    from PIL import Image
+
+    jpgs = []
+    for f in pngs:
+        j = Path(f).with_suffix(".jpg")
+        with Image.open(f) as im:
+            im.convert("RGB").save(j, "JPEG", quality=92, optimize=True)
+        jpgs.append(str(j))
+    zips = {}
+    for kind, files in (("png", pngs), ("jpg", jpgs)):
+        z = out / f"carousel-{kind}.zip"
+        with zipfile.ZipFile(z, "w", zipfile.ZIP_STORED) as zf:
+            for f in files:
+                zf.write(f, Path(f).name)
+        zips[f"{kind}_zip"] = str(z)
+    return {"jpg": jpgs, **zips}
 
 
 def build_from_command(command: str, brand, llm, out_dir="out", *, slides=7, png=True, force=False) -> Report:
