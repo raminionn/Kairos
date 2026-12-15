@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { Geist, Geist_Mono } from "next/font/google";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { BeforeAfterToggle, Carousels, Clips, Cta, Faq, Footer, Hero, HowItWorks, Intro, Mockups, Nav, Results, Stats } from "./sections";
@@ -9,9 +8,6 @@ import "./landing.css";
 
 gsap.registerPlugin(ScrollTrigger);
 
-// Geist for headings and text, Geist Mono for small labels and numbers.
-const geist = Geist({ subsets: ["latin"], variable: "--font-geist" });
-const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono" });
 
 /** Wrap each word of a heading in a mask so it can slide up. Runs once per element. */
 function splitWords(el: HTMLElement) {
@@ -212,7 +208,7 @@ export function Landing() {
   }, []);
 
   return (
-    <div className={`ld ${geist.variable} ${geistMono.variable}`} ref={root}>
+    <div className="ld" ref={root}>
       <div className="sprog" aria-hidden="true" />
       <Intro />
       <Nav />

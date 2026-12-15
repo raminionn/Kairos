@@ -6,16 +6,21 @@
   --color-muted: #9497a7;
   --color-line: #1e202b;
   --color-card: #12131a;
-  --color-lime: #d9f928;
+  /* Brand: lime #BCD652, blue #0E48C3, charcoal #323232 */
+  --color-lime: #bcd652;
+  --color-blue: #0e48c3;
+  --color-blue2: #3a6fe0;
+  --color-charcoal: #323232;
   --color-violet: #8b5cf6;
-  --color-violet2: #d9f928;
+  --color-violet2: #bcd652;
   --color-pink: #ec4899;
-  --color-yellow: #d9f928;
+  --color-yellow: #bcd652;
   --color-orange: #f97316;
   --color-peri: #38bdf8;
   --color-pass: #10b981;
   --color-fail: #ef4444;
-  --font-sans: var(--font-archivo), system-ui, sans-serif;
+  --font-sans: var(--font-geist), system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
 
 @utility font-wide {
@@ -23,7 +28,6 @@
 }
 
 html {
-  font-stretch: 108%;
   color-scheme: dark;
 }
 
