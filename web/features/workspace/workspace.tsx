@@ -116,7 +116,7 @@ export function Workspace({ module }: { module: ModuleConfig }) {
           </div>
         </aside>
 
-        <main className="canvas flex min-w-0 flex-1 flex-col overflow-y-auto px-4 py-8 md:px-10">
+        <main id="main" tabIndex={-1} className="canvas flex min-w-0 flex-1 flex-col overflow-y-auto px-4 py-8 md:px-10">
           <div className="mx-auto w-full max-w-5xl">
             {offline && (
               <p role="status" className="mb-6 flex items-center gap-2 rounded-xl border border-fail/30 bg-fail/10 px-4 py-3 text-sm font-medium text-fail">

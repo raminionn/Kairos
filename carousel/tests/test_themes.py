@@ -77,3 +77,66 @@ def test_every_theme_passes_the_layout_guard(theme, tmp_path):
 def _full(brand):
     from kairos_carousel.render import load_brand  # resolved brand, as the pipeline builds it
     return load_brand(brand)
+
+
+def studio_shot(bg=(238, 240, 244), product=(20, 40, 120)):
+    """A product on a plain studio background, like a shop photo."""
+    im = Image.new("RGB", (400, 500), bg)
+    im.paste(Image.new("RGB", (200, 300), product), (100, 100))
+    buf = io.BytesIO()
+    im.save(buf, "PNG")
+    return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
+
+
+def test_cover_image_on_plain_background_is_cut_out():
+    deck, _ = deck_from_brief(brief(cover_images=[studio_shot()]))
+    (im,) = deck["slides"][0]["images"]
+    assert im["cut"]
+    out = Image.open(io.BytesIO(base64.b64decode(im["src"].split(",", 1)[1])))
+    assert out.mode == "RGBA" and out.size[0] < 260 and out.getpixel((out.width // 2, out.height // 2))[3] == 255
+
+
+def test_busy_cover_photo_is_kept_whole():
+    noisy = Image.effect_noise((400, 500), 90).convert("RGB")
+    buf = io.BytesIO()
+    noisy.save(buf, "PNG")
+    deck, _ = deck_from_brief(brief(cover_images=["data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()]))
+    assert deck["slides"][0]["images"][0]["cut"] is False
+
+
+def test_at_most_three_cover_images():
+    deck, _ = deck_from_brief(brief(cover_images=[studio_shot()] * 5))
+    assert len(deck["slides"][0]["images"]) == 3
+
+
+@pytest.mark.parametrize("theme", sorted(THEMES))
+def test_cover_images_render_in_every_theme(theme):
+    deck, brand = deck_from_brief(brief(theme=theme, cover_images=[studio_shot(), studio_shot()]))
+    html, _ = build_html(deck, _full(brand))
+    assert "cover-media cover-media--2" in html and "has-media" in html
+
+
+def test_cover_button_text_gets_an_arrow():
+    deck, _ = deck_from_brief(brief(tape="Here's how"))
+    assert deck["slides"][0]["tape"] == "Here's how →"
+
+
+def test_overview_slide_is_opt_in():
+    headings = lambda d: [s.get("heading") for s in d["slides"]]
+    assert "At a glance" not in headings(deck_from_brief(brief())[0])
+    assert "At a glance" in headings(deck_from_brief(brief(overview=True))[0])
+
+
+def test_a_name_is_never_printed_twice():
+    b = brief()
+    b["brand"].update({"name": "shopname", "handle": "@shopname"})
+    b.pop("series", None)
+    deck, brand = deck_from_brief(b)
+    html, _ = build_html(deck, _full(brand))
+    assert "@shopname" not in html
+
+
+def test_closing_button_has_no_you_bubble():
+    deck, brand = deck_from_brief(brief())
+    html, _ = build_html(deck, _full(brand))
+    assert 'class="you"' not in html

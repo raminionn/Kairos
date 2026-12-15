@@ -6,7 +6,7 @@ Deterministic carousel maker for Kairos. A user fills in a form about **their ow
 **No AI and no API key anywhere in the default path.** Same input, same output. Every slide is built only from what the user typed.
 
 ```
-form fields (brief) -> slides by fixed rules -> HTML/CSS -> layout guard (overflow + contrast) -> PDF + PNGs
+form fields (brief) -> slides by fixed rules -> HTML/CSS -> layout guard (overflow + contrast) -> PDF + PNGs + JPGs (and a zip of each)
 ```
 
 ## Setup (Windows, PowerShell)
@@ -36,7 +36,7 @@ The logo, colour, handle and site come from the product, so switching product ch
 python -m kairos_carousel --brief examples/brief_northfield.json --out out
 python -m kairos_carousel --brief examples/brief_flowdesk.json --out out2
 ```
-Brief fields: `brand{name, handle, site, primary, logo}`, `topic`, `goal`, `hook` (cover override, `==word==` highlights), `problem`, `points[{heading, detail, items[]}]`, `steps[]`, `screenshot`, `stats[{value,label}]` + `stats_unit`, `offer`, `cta{heading, button}`. `logo` and `screenshot` can be a file path or a data URI.
+Brief fields: `brand{name, handle, site, primary, logo}`, `topic`, `goal`, `hook` (cover override, `==word==` highlights), `tape` (cover button text), `cover_images[]` (up to 3 product photos; a plain background is cut away), `overview` (true adds the "At a glance" slide), `problem`, `points[{heading, detail, items[]}]`, `steps[]`, `screenshot`, `stats[{value,label}]` + `stats_unit`, `offer`, `cta{heading, button}`. `logo` and `screenshot` can be a file path or a data URI.
 
 From Python (e.g. inside the Kairos backend):
 ```python
@@ -45,7 +45,7 @@ rep = build_from_brief(brief_dict, "out")     # rep.files["pdf"], rep.summary(),
 ```
 
 ## How slides are assembled
-cover (topic) -> "Sound familiar?" (problem) -> "At a glance" (your point headings: orbs if all are short, otherwise a checklist with a folder graphic) -> one slide per point -> "How it works" (steps + phone) -> "By the numbers" (bars) -> "The offer" -> closing slide. A slide appears only if you filled in its fields. The goal only changes the cover label, folder label and the default closing line/button.
+cover (topic, plus your product photos) -> "Sound familiar?" (problem) -> "At a glance" (only with `overview`: your point headings, orbs if all are short, otherwise a checklist with a folder graphic) -> one slide per point -> "How it works" (steps + phone) -> "By the numbers" (bars) -> "The offer" -> closing slide. A slide appears only if you filled in its fields. The goal only changes the cover label, folder label and the default closing line/button.
 
 Limits and validation: logo/screenshot are checked and shrunk (PNG/JPG/WebP, 4 MB max); colour must be `#rrggbb`; at most 5 points and 5 steps; at least one point, step or offer is required. Errors come back as plain messages.
 

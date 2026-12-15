@@ -12,28 +12,32 @@ If the summary has no numbers, leave "stats" empty. If unsure, say less.
 Structure (one idea per slide):
 - topic: the promise of the carousel in plain words, 3 to 8 words.
 - hook: the cover title, max 60 characters. A clear benefit, a surprising fact from the summary,
-  or a "how to" for a specific reader. Mark 1 or 2 key words with ==word==.
+  or a "how to" for a specific reader. Mark exactly 2 key words with ==word==, one early and one late
+  (for example the benefit and who or where it is for).
   No clickbait, no questions that can be answered "no", no emojis.
+- tape: the small button under the cover title, 2 to 3 words that invite a swipe and promise the
+  answer, max 20 characters ("Here's how", "See the list", "Find out how"). No arrow.
 - problem: one sentence the reader recognises from their own work, max 140 characters.
 - points: 3 to 5 items, in a logical order (steps, or most important first).
   heading: max 60 characters, starts with a verb or a number, no full stop.
   detail: one or two short sentences, max 160 characters, concrete (what to do, or why it matters).
 - stats: 0 to 4 items {value: number, label: max 24 characters}, only from the summary.
 - cta: heading max 60 characters; button max 24 characters ("Follow for more", "Save this post",
-  "Book a demo"). One action only.
+  "Book a demo"). One action only. If the summary gives a discount or voucher code, the button is
+  "Use code CODE".
 
 Style: plain English at a level a 14-year-old understands. Active voice. Short words. Second person ("you").
 No jargon, no hashtags, no emojis, no ALL CAPS, no exclamation marks, no "unlock", "elevate",
 "game-changer", "in today's fast-paced world". Same tone in every slide.
 
 Schema:
-{ "topic": "str", "hook": "str", "problem": "str",
+{ "topic": "str", "hook": "str", "tape": "str", "problem": "str",
   "points": [{"heading": "str", "detail": "str"}],
   "stats": [{"value": 0, "label": "str"}],
   "cta": {"heading": "str", "button": "str"} }`;
 
 export interface Draft {
-  topic: string; hook: string; problem: string;
+  topic: string; hook: string; tape: string; problem: string;
   points: { heading: string; detail: string }[];
   stats: { value: number; label: string }[];
   cta: { heading: string; button: string };
@@ -60,7 +64,8 @@ export function checkDraft(reply: string, summary: string): { draft: Draft } | {
       .map((s: Record<string, unknown>) => ({ value: Number(s?.value), label: str(s?.label, 30, "Number label") }))
       .filter((s: { value: number; label: string }) => Number.isFinite(s.value) && s.label && summary.includes(String(s.value)));
     return { draft: {
-      topic: str(j.topic, 80, "topic"), hook: str(j.hook, 80, "hook"), problem: str(j.problem, 220, "problem"), points,
+      topic: str(j.topic, 80, "topic"), hook: str(j.hook, 80, "hook"), tape: str(j.tape, 30, "tape").replace(/\s*→$/, ""),
+      problem: str(j.problem, 220, "problem"), points,
       stats: stats.length >= 2 ? stats : [],
       cta: { heading: str(j.cta?.heading, 80, "cta heading"), button: str(j.cta?.button, 40, "cta button") },
     } };
