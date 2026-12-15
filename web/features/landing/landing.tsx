@@ -248,6 +248,9 @@ export function Landing() {
       gsap.from(".ba", { y: 70, opacity: 0, duration: 1.1, ease: "power4.out", scrollTrigger: { trigger: ".ba-stage", start: "top 80%", onEnter: () => { sweep(); runAuto(); }, once: true } });
       gsap.from(".ba-side", { x: 60, opacity: 0, duration: 1.1, ease: "power4.out", scrollTrigger: { trigger: ".ba-stage", start: "top 80%" } });
 
+      gsap.from(".mock", { y: 80, opacity: 0, stagger: 0.12, duration: 1.1, ease: "power4.out", scrollTrigger: { trigger: ".mocks", start: "top 85%" } });
+      gsap.from(".mock-head > *", { y: 30, opacity: 0, stagger: 0.08, duration: 0.9, ease: "power3.out", scrollTrigger: { trigger: ".mock-head", start: "top 88%" } });
+
       // Bento: staggered rise.
       gsap.from(".reveal-card", { y: 90, opacity: 0, stagger: 0.09, duration: 1.1, ease: "power4.out", scrollTrigger: { trigger: ".bento", start: "top 82%" } });
       gsap.from(".bar-row i", { scaleX: 0, stagger: 0.08, duration: 1.2, ease: "power3.out", scrollTrigger: { trigger: ".c-score", start: "top 80%" } });

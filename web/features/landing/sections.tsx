@@ -17,7 +17,7 @@ import {
   Waves,
   X,
 } from "lucide-react";
-import { SHOWCASE } from "./showcase";
+import { MOCKUPS, SHOWCASE } from "./showcase";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -251,15 +251,13 @@ export function BeforeAfterToggle() {
 export function Results() {
   if (SHOWCASE.length === 0) return null;
   const first = SHOWCASE[0];
-  // Stock placeholders live in /mock. Say so until the real pairs are added.
-  const sample = SHOWCASE.some((p) => p.before.startsWith("/mock/"));
   return (
     <section className="results" id="results">
       <div className="sec-head center">
         <Badge>Real results</Badge>
         <h2 className="h2 split">Before Kairos.<br />After Kairos.</h2>
         <p className="lead">
-          {sample ? "Sample images for now. Real Kairos results are coming soon." : "Real inputs and the images Kairos made from them."} Drag the handle to compare.
+          Real photos people gave Kairos, and the images it made from them. Drag the handle to compare.
         </p>
       </div>
       <div className="ba-stage">
@@ -295,6 +293,20 @@ export function Results() {
           </div>
         </aside>
       </div>
+      <div className="mock-head">
+        <h3>Screens become mockups too</h3>
+        <p>Drop in app or website screenshots and get device mockups ready for a launch post.</p>
+      </div>
+      <div className="mocks">
+        {MOCKUPS.map((m) => (
+          <figure key={m.src} className="mock">
+            <div className="mock-img">
+              <Image src={m.src} alt={m.title} width={1264} height={848} />
+            </div>
+            <figcaption><b>{m.title}</b><span>{m.note}</span></figcaption>
+          </figure>
+        ))}
+      </div>
     </section>
   );
 }
@@ -325,8 +337,8 @@ export function Features() {
         <Link className="card c-product reveal-card" href="/product">
           <h3>Studio product shots</h3>
           <div className="fan" aria-hidden="true">
-            {["food", "beauty", "fashion"].map((n, i) => (
-              <Image key={n} className={`fan-${i}`} src={`/product-templates/${n}.webp`} alt="" width={300} height={300} />
+            {["serum-after-1", "shirt-front-after", "candy-after"].map((n, i) => (
+              <Image key={n} className={`fan-${i}`} src={`/showcase/${n}.webp`} alt="" width={928} height={1152} />
             ))}
           </div>
           <p>One photo in, three ad-ready images out.</p>
