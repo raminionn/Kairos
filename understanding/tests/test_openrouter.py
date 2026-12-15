@@ -1,11 +1,12 @@
 import json
+from concurrent.futures import ThreadPoolExecutor
 
 import httpx
 import pytest
 from pydantic import BaseModel
 
 from understanding import openrouter
-from understanding.openrouter import MissingKeyError, OpenRouterError, chat, chat_json
+from understanding.openrouter import MissingKeyError, OpenRouterError, Usage, chat, chat_json, reset_usage, usage
 
 
 class Answer(BaseModel):
@@ -20,8 +21,18 @@ def mock_client(handler):
     return httpx.Client(transport=httpx.MockTransport(handler))
 
 
-def reply(content):
-    return httpx.Response(200, json={"choices": [{"message": {"content": content}}]})
+def reply(content, prompt_tokens=None, completion_tokens=None):
+    body = {"choices": [{"message": {"content": content}}]}
+    if prompt_tokens is not None:
+        body["usage"] = {"prompt_tokens": prompt_tokens, "completion_tokens": completion_tokens}
+    return httpx.Response(200, json=body)
+
+
+@pytest.fixture(autouse=True)
+def fresh_usage():
+    reset_usage()
+    yield
+    reset_usage()
 
 
 @pytest.fixture(autouse=True)
@@ -136,6 +147,45 @@ def test_chat_json_gives_up_after_two_invalid_replies():
     with pytest.raises(OpenRouterError, match="not valid Answer JSON"):
         chat_json("some/model", MESSAGES, Answer, mock_client(handler))
     assert handler.calls == 2
+
+
+def test_usage_counts_calls_and_tokens():
+    handler = replies(reply("a", 900, 40), reply("b", 1100, 60))
+    client = mock_client(handler)
+    chat("some/model", MESSAGES, client)
+    chat("some/model", MESSAGES, client)
+    assert usage() == Usage(calls=2, prompt_tokens=2000, completion_tokens=100)
+
+
+def test_usage_counts_every_retry():
+    handler = replies(httpx.Response(503), httpx.Response(503), reply("ok", 10, 5))
+    chat("some/model", MESSAGES, mock_client(handler))
+    assert usage() == Usage(calls=3, prompt_tokens=10, completion_tokens=5)
+
+
+def test_usage_counts_failed_calls():
+    handler = replies(httpx.Response(401, text="no"))
+    with pytest.raises(OpenRouterError):
+        chat("some/model", MESSAGES, mock_client(handler))
+    assert usage() == Usage(calls=1)
+
+
+def test_reply_without_usage_adds_no_tokens():
+    chat("some/model", MESSAGES, mock_client(replies(reply("ok"))))
+    assert usage() == Usage(calls=1)
+
+
+def test_reset_usage():
+    chat("some/model", MESSAGES, mock_client(replies(reply("ok", 5, 5))))
+    reset_usage()
+    assert usage() == Usage()
+
+
+def test_usage_is_safe_with_parallel_calls():
+    client = mock_client(lambda request: reply("ok", 10, 1))
+    with ThreadPoolExecutor(8) as pool:
+        list(pool.map(lambda _: chat("some/model", MESSAGES, client), range(40)))
+    assert usage() == Usage(calls=40, prompt_tokens=400, completion_tokens=40)
 
 
 @pytest.mark.parametrize("response", [
