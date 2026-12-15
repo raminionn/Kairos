@@ -336,7 +336,6 @@ details[open] .pm { transform: rotate(45deg); background: var(--lime); color: va
 .cta-bg::before { content: ""; position: absolute; width: 700px; height: 700px; left: 50%; top: 50%; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(circle, rgba(188, 214, 82, 0.35), transparent 65%); }
 .cta-k { position: absolute; height: auto; opacity: 0.16; }
 .k1 { width: 340px; left: -60px; bottom: -120px; transform: rotate(-14deg); opacity: 0.9; }
-.k2 { width: 260px; right: -40px; top: -60px; transform: rotate(16deg); }
 .cta > *:not(.cta-bg) { position: relative; }
 
 /* Footer */

@@ -162,9 +162,14 @@ export function Landing() {
 
       // Sellers: cards rise, then each one wipes from phone photo to Kairos shot as it scrolls up.
       gsap.from(".bx", { y: 90, opacity: 0, stagger: 0.12, duration: 1.1, ease: "power4.out", scrollTrigger: { trigger: ".bx-row", start: "top 85%" } });
-      $$(".bx-img").forEach((b) =>
-        gsap.fromTo(b, { "--pos": "100%" }, { "--pos": "0%", ease: "none", scrollTrigger: { trigger: b, start: "top 70%", end: "bottom 45%", scrub: 0.6 } }),
-      );
+      // Pin the row in view while the three wipes play one after another.
+      const bxs = $$(".bx-img");
+      if (bxs.length) {
+        gsap.set(bxs, { "--pos": "100%" });
+        const bt = gsap.timeline({ defaults: { ease: "power1.inOut" }, scrollTrigger: { trigger: ".bx-row", start: "center 55%", end: "+=110%", pin: true, scrub: 0.5 } });
+        bxs.forEach((b, k) => bt.to(b, { "--pos": "0%", duration: 1 }, k * 0.6));
+        bt.to({}, { duration: 0.3 });
+      }
 
       // Mockups: tilt up and settle as they scroll in.
       $$(".mk").forEach((m, k) =>
@@ -192,7 +197,6 @@ export function Landing() {
       // CTA: K marks drift, block scales in.
       gsap.from(".cta", { scale: 0.92, borderRadius: 120, ease: "none", scrollTrigger: { trigger: ".cta", start: "top bottom", end: "top 40%", scrub: true } });
       gsap.to(".k1", { rotate: 8, y: -80, ease: "none", scrollTrigger: { trigger: ".cta", start: "top bottom", end: "bottom top", scrub: true } });
-      gsap.to(".k2", { rotate: -10, y: 80, ease: "none", scrollTrigger: { trigger: ".cta", start: "top bottom", end: "bottom top", scrub: true } });
     });
     mm.add("(prefers-reduced-motion: reduce)", () => {
       setTg("after");
