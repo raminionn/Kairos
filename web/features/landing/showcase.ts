@@ -18,24 +18,10 @@ export const SHOWCASE: ShowcasePair[] = [
   },
   {
     module: "Product Photos",
-    title: "Same shirt, back view",
-    note: "The back of the same shirt, matched to the front so the listing looks like one set.",
-    before: "/showcase/shirt-back-before.webp",
-    after: "/showcase/shirt-back-after.webp",
-  },
-  {
-    module: "Product Photos",
     title: "Serum bottle to summer ad",
     note: "A plain cut-out of the bottle becomes a fresh scene with leaf shadows and water drops. The label stays readable and untouched.",
     before: "/showcase/serum-before.webp",
     after: "/showcase/serum-after-1.webp",
-  },
-  {
-    module: "Product Photos",
-    title: "Same serum, new mood",
-    note: "From the same photo, a calm marble look. Kairos makes several looks at once so you can pick one per campaign.",
-    before: "/showcase/serum-before.webp",
-    after: "/showcase/serum-after-2.webp",
   },
   {
     module: "Product Photos",
