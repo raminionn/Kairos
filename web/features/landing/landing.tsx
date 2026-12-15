@@ -215,17 +215,13 @@ export function Landing() {
         .from(".nav-in", { y: -40, opacity: 0, duration: 0.9, ease: "power4.out" }, "-=0.6")
         .from(".hero-title .w, .hero-k", { yPercent: 110, opacity: 0, rotate: 4, stagger: 0.06, duration: 1, ease: "power4.out" }, "<")
         .from(".hero-k", { rotate: -40, scale: 0.4, duration: 1.1, ease: "elastic.out(1, 0.6)" }, "<0.2")
-        .from(".hero-sub, .hero-cta > *, .hero-trust li", { y: 24, opacity: 0, stagger: 0.06, duration: 0.8, ease: "power3.out" }, "<0.2")
+        .from(".hero-sub, .hero-cta > *", { y: 24, opacity: 0, stagger: 0.06, duration: 0.8, ease: "power3.out" }, "<0.2")
         .from(".hero-app", { y: 160, opacity: 0, rotateX: 28, duration: 1.4, ease: "power4.out" }, "<0.1")
-        .from(".float", { scale: 0.6, opacity: 0, stagger: 0.1, duration: 0.7, ease: "back.out(2)" }, "-=0.7")
-        .from(".why-bar i", { scaleX: 0, stagger: 0.08, duration: 1, ease: "power3.out" }, "<")
+        .from(".why-bar i", { scaleX: 0, stagger: 0.08, duration: 1, ease: "power3.out" }, "-=0.7")
         .from(".app-clip", { y: 20, opacity: 0, stagger: 0.07, duration: 0.6, ease: "power3.out" }, "<");
 
       // Hero app tilts back and flattens as you scroll.
       gsap.fromTo(".hero-app", { rotateX: 16 }, { rotateX: 0, scale: 1.02, ease: "none", scrollTrigger: { trigger: ".hero-stage", start: "top 85%", end: "top 20%", scrub: true } });
-      gsap.to(".f1", { y: -80, ease: "none", scrollTrigger: { trigger: ".hero-stage", start: "top bottom", end: "bottom top", scrub: true } });
-      gsap.to(".f2", { y: -140, ease: "none", scrollTrigger: { trigger: ".hero-stage", start: "top bottom", end: "bottom top", scrub: true } });
-      gsap.to(".f3", { y: -60, ease: "none", scrollTrigger: { trigger: ".hero-stage", start: "top bottom", end: "bottom top", scrub: true } });
       gsap.to(".blob", { yPercent: (i) => [40, -30, 20][i], ease: "none", scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom top", scrub: true } });
 
       // Scroll progress.
@@ -266,12 +262,10 @@ export function Landing() {
         gsap.to(o, { v: Number(c.dataset.to), duration: 1.8, ease: "power3.out", snap: { v: 1 }, onUpdate: () => { c.textContent = String(o.v); }, scrollTrigger: { trigger: c, start: "top 90%" } });
       });
 
-      gsap.from(".faq-list details, .ask", { y: 40, opacity: 0, stagger: 0.07, duration: 0.9, ease: "power3.out", scrollTrigger: { trigger: ".faq", start: "top 78%" } });
+      gsap.from(".faq-list details", { y: 40, opacity: 0, stagger: 0.07, duration: 0.9, ease: "power3.out", scrollTrigger: { trigger: ".faq", start: "top 78%" } });
 
-      // CTA: K marks drift, block scales in.
+      // CTA: block scales in.
       gsap.from(".cta", { scale: 0.92, borderRadius: 120, ease: "none", scrollTrigger: { trigger: ".cta", start: "top bottom", end: "top 40%", scrub: true } });
-      gsap.to(".k1", { rotate: 8, y: -80, ease: "none", scrollTrigger: { trigger: ".cta", start: "top bottom", end: "bottom top", scrub: true } });
-      gsap.to(".k2", { rotate: -10, y: 80, ease: "none", scrollTrigger: { trigger: ".cta", start: "top bottom", end: "bottom top", scrub: true } });
       gsap.from(".foot-card > *", { y: 40, opacity: 0, stagger: 0.08, duration: 0.9, ease: "power3.out", scrollTrigger: { trigger: ".foot", start: "top 90%" } });
     });
     mm.add("(prefers-reduced-motion: reduce)", () => {
