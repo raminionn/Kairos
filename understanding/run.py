@@ -16,6 +16,7 @@ from understanding.asr import ASRResult, transcribe
 from understanding.config import REPO_ROOT, VISION, WORK_DIR
 from understanding.genre import GenreResult, classify_genre
 from understanding.ingest import ingest
+from understanding.openrouter import reset_usage, usage
 from understanding.router import RouteDecision, choose_route, words_per_minute
 from understanding.vision import VisionResult, describe_video, estimate_cost, merge_segments
 
@@ -80,8 +81,14 @@ def print_dry_run(media: MediaInfo, decision: RouteDecision) -> None:
           f" (about {VISION.est_tokens_in_per_frame} tokens in, {VISION.est_tokens_out_per_frame} out per frame)")
 
 
+def print_usage() -> None:
+    used = usage()
+    print(f"api       {used.calls} calls, {used.prompt_tokens} tokens in, {used.completion_tokens} tokens out")
+
+
 def run(video: Path, video_id: Optional[str] = None, out_dir: Optional[Path] = None,
         dry_run: bool = False) -> Optional[Path]:
+    reset_usage()
     media = ingest(video, video_id)
     asr = transcribe(media)
     wpm = words_per_minute(len(asr.words), media.duration)
@@ -106,6 +113,7 @@ def run(video: Path, video_id: Optional[str] = None, out_dir: Optional[Path] = N
     for note in stub_notes(decision.route, vision, genre):
         print(f"STUB      {note}")
     print(f"wrote     {display_path(out_path)}")
+    print_usage()
     return out_path
 
 

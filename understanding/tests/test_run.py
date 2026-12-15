@@ -78,3 +78,20 @@ def test_dry_run_calls_no_api_and_writes_nothing(tmp_path, monkeypatch, capsys):
     assert list(tmp_path.iterdir()) == []
     out = capsys.readouterr().out
     assert "DRY RUN" in out and "frames    2" in out and "est cost  $" in out
+
+
+def test_run_prints_api_usage_for_this_run_only(tmp_path, monkeypatch, capsys):
+    from understanding import openrouter
+
+    def fake_vision(media):
+        for _ in range(3):
+            openrouter.count_call()
+        return VisionResult(is_stub=True)
+
+    openrouter.count_call()  # left over from an earlier run, must not be counted
+    monkeypatch.setattr(run_module, "ingest", lambda video, video_id=None: MEDIA)
+    monkeypatch.setattr(run_module, "transcribe", lambda media: ASR)
+    monkeypatch.setattr(run_module, "describe_video", fake_vision)
+    run_module.run(Path("unused.mp4"), out_dir=tmp_path)
+    assert "api       3 calls, 0 tokens in, 0 tokens out" in capsys.readouterr().out
+    openrouter.reset_usage()
