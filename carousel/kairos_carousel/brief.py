@@ -201,8 +201,12 @@ def deck_from_brief(brief: dict):
     slides = [{"type": "cover", "title": _s(brief.get("hook"), "Cover title", 90) or _title(topic),
                "tape": tape or g["tape"], "images": covers}]
     if problem:
+        picture = normalize_image(brief.get("problem_image"), "Problem picture")
+        if not picture and brief.get("illustrate"):
+            from .illustrate import problem_illustration
+            picture = problem_illustration(problem, primary)
         slides.append({**_content(_s(brief.get("problem_heading"), "Problem heading", 60) or "Sound familiar?", [{"p": problem}]),
-                       "variant": "problem"})
+                       "variant": "problem", "picture": picture})
     # Opt-in: the point slides already say each heading, so a list of them up front repeats the post.
     if brief.get("overview") and len(points) >= 3:
         heads = [p["heading"] for p in points]

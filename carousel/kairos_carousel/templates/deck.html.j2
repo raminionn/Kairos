@@ -39,19 +39,12 @@
 </section>
 {% else %}
 {% if s.variant == 'problem' %}
-<section class="slide slide--content slide--problem layout-none" data-index="{{ loop.index0 }}"{{ fit|safe }}>
-  <div class="qbg" aria-hidden="true"><span class="q q--big">?</span><span class="q q--a">?</span><span class="q q--b">?</span><span class="q q--c">?</span></div>
+<section class="slide slide--content slide--problem{{ ' has-picture' if s.picture }}" data-index="{{ loop.index0 }}"{{ fit|safe }}>
   {{ top(brand) }}
   <div class="body">
-    <div class="head">
-      <h2 data-guard="text">{{ s.heading }}</h2>
-      <svg class="squiggle" viewBox="0 0 300 24" aria-hidden="true"><path d="M4 16c30-14 50 10 80-2s50-12 80 0 50 12 80-2 36-8 52 2" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg>
-    </div>
-    <div class="bubble-row">
-      <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
-      <div class="bubble">{{ blocks(s.detail_blocks + s.lead_blocks) }}</div>
-    </div>
-    <div class="nudge" data-guard="text">Swipe for the fix<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h16M13 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <span class="tag" data-guard="text">{{ s.heading }}</span>
+    <div class="problem-text">{{ blocks(s.lead_blocks + s.detail_blocks) }}</div>
+    {% if s.picture %}<img class="problem-pic" src="{{ s.picture }}" alt="">{% endif %}
   </div>
   {{ bottom(brand, avatar) }}
 </section>

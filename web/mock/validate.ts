@@ -96,5 +96,5 @@ export function validateCreate(kind: JobKind, form: FormData): Result {
   if (stats.some((s) => !s.value || !Number.isFinite(Number(s.value)))) return { ok: false, error: "Each number needs a numeric value, e.g. 40." };
   const optional = Object.fromEntries(OPTIONAL.map((k) => [k, text(form, k)]).filter(([, v]) => v));
   return { ok: true, input: { name: topic, topic, brand_name: username, handle: `@${username}`, primary, goal, theme, points, ...(stats.length && { stats }),
-    ...(form.get("overview") && { overview: true }), ...optional } };
+    ...(form.get("overview") && { overview: true }), ...(form.get("illustrate") && { illustrate: true }), ...optional } };
 }
