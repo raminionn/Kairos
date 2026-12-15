@@ -18,7 +18,8 @@ SETTINGS = VisionSettings(model="some/vision-model")
 
 
 @pytest.fixture(autouse=True)
-def no_real_calls(monkeypatch):
+def no_real_calls(monkeypatch, tmp_path):
+    monkeypatch.setattr(vision, "CACHE_DIR", tmp_path / "cache")
     monkeypatch.setenv("OPENROUTER_API_KEY", "test-key-not-real")
     monkeypatch.setattr(openrouter, "_sleep", lambda s: None)
     reset_usage()
@@ -81,3 +82,32 @@ def test_ffmpeg_failure(monkeypatch):
     monkeypatch.setattr(vision, "sample_frames", broken)
     with pytest.raises(VisionError):
         describe_video(MEDIA, SETTINGS, ok_client())
+
+
+def test_second_run_uses_the_cache(three_frames):
+    first = describe_video(MEDIA, SETTINGS, ok_client())
+    second = describe_video(MEDIA, SETTINGS, ok_client())
+    assert first == second
+    assert usage().calls == 3  # all 3 frames came from the cache the second time
+
+
+def test_other_model_or_video_is_not_reused(three_frames):
+    describe_video(MEDIA, SETTINGS, ok_client())
+    describe_video(MEDIA, replace(SETTINGS, model="other/model"), ok_client())
+    describe_video(MEDIA.model_copy(update={"sha256": "1" * 64}), SETTINGS, ok_client())
+    assert usage().calls == 9
+
+
+def test_failures_are_not_cached(three_frames):
+    broken = httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(402, text="no credits")))
+    with pytest.raises(VisionError):
+        describe_video(MEDIA, replace(SETTINGS, workers=1), broken)
+    assert describe_video(MEDIA, SETTINGS, ok_client()).segments[0].visual == "scene 0"
+
+
+def test_damaged_cache_file_is_described_again(three_frames):
+    describe_video(MEDIA, SETTINGS, ok_client())
+    for path in vision.CACHE_DIR.glob("*.json"):
+        path.write_text("{broken")
+    describe_video(MEDIA, SETTINGS, ok_client())
+    assert usage().calls == 6
