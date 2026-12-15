@@ -1,11 +1,13 @@
 """Vision path: sample frames from the video and describe them with a hosted VLM through OpenRouter.
 
-STUB: describe_video returns no segments and is_stub=True. To build the real version,
-make describe_video use sample_frames and describe_frame and return is_stub=False.
+Every failure (missing key, no frames, FFmpeg or API error) is raised as VisionError, so run.py
+can apply its fallback rules. After the first failed frame no new frames are sent.
 """
 
 import base64
 import subprocess
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import List, Optional, Tuple
@@ -15,7 +17,7 @@ import httpx
 from contracts import MediaInfo, Segment
 from understanding.config import REPO_ROOT, VISION, WORK_DIR, VisionSettings
 from understanding.ingest import require_tool
-from understanding.openrouter import Message, chat
+from understanding.openrouter import TIMEOUT_S, Message, OpenRouterError, api_key, chat
 
 FRAME_PROMPT = (
     "This is one frame from a video. In one short sentence (at most 25 words), describe what is on "
@@ -116,13 +118,46 @@ def estimate_cost(duration: float, settings: VisionSettings = VISION) -> Tuple[i
     return frames, dollars
 
 
-def describe_video(media: MediaInfo, settings: VisionSettings = VISION) -> VisionResult:
-    """Real version:
+def describe_all(frames: List[Frame], settings: VisionSettings, client: httpx.Client) -> List[str]:
+    """Describe frames in parallel, in order. Once one frame fails, frames not yet started are skipped."""
+    stop = threading.Event()
+
+    def one(frame: Frame) -> Optional[str]:
+        if stop.is_set():
+            return None
+        try:
+            return describe_frame(frame, settings, client)
+        except Exception:
+            stop.set()
+            raise
+
+    with ThreadPoolExecutor(settings.workers) as pool:
+        futures = [pool.submit(one, f) for f in frames]
+    errors = [f.exception() for f in futures if f.exception() is not None]
+    if errors:
+        raise errors[0]
+    return [f.result() for f in futures]
+
+
+def describe_video(media: MediaInfo, settings: VisionSettings = VISION,
+                   client: Optional[httpx.Client] = None) -> VisionResult:
+    """Sample frames, describe each one, and turn them into visual segments."""
+    try:
+        api_key()  # fail before extracting frames if there is no key
         frames = sample_frames(media, settings)
-        descriptions = [describe_frame(f, settings) for f in frames]
-        return VisionResult(frames_to_segments(frames, descriptions, media.duration), is_stub=False)
-    """
-    return VisionResult(segments=[], is_stub=True)
+    except (OpenRouterError, subprocess.CalledProcessError, OSError, RuntimeError) as e:
+        raise VisionError(str(e)) from e
+    if not frames:
+        raise VisionError("no frames could be extracted from the video")
+    http = client or httpx.Client(timeout=TIMEOUT_S)
+    try:
+        descriptions = describe_all(frames, settings, http)
+    except OpenRouterError as e:
+        raise VisionError(str(e)) from e
+    finally:
+        if client is None:
+            http.close()
+    return VisionResult(frames_to_segments(frames, descriptions, media.duration), is_stub=False)
 
 
 def overlap(a: Segment, b: Segment) -> float:

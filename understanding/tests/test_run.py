@@ -53,6 +53,7 @@ def test_both_route_merges():
 def test_out_folder_gets_media_json_next_to_understanding_json(tmp_path, monkeypatch):
     monkeypatch.setattr(run_module, "ingest", lambda video, video_id=None: MEDIA)
     monkeypatch.setattr(run_module, "transcribe", lambda media: ASR)
+    monkeypatch.setattr(run_module, "describe_video", lambda media: VISION)
     out = run_module.run(Path("unused.mp4"), out_dir=tmp_path)
     assert load_json(Understanding, out).video_id == "t1"
     assert load_json(MediaInfo, tmp_path / "media.json") == MEDIA
