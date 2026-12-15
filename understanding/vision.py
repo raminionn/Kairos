@@ -5,6 +5,9 @@ can apply its fallback rules. After the first failed frame no new frames are sen
 """
 
 import base64
+import hashlib
+import json
+import os
 import subprocess
 import threading
 from concurrent.futures import ThreadPoolExecutor
@@ -15,7 +18,7 @@ from typing import List, Optional, Tuple
 import httpx
 
 from contracts import MediaInfo, Segment
-from understanding.config import REPO_ROOT, VISION, WORK_DIR, VisionSettings
+from understanding.config import REPO_ROOT, VISION, VISION_CACHE_DIR, WORK_DIR, VisionSettings
 from understanding.ingest import require_tool
 from understanding.openrouter import TIMEOUT_S, Message, OpenRouterError, api_key, chat
 
@@ -25,6 +28,7 @@ FRAME_PROMPT = (
     "Reply with the sentence only."
 )
 FRAME_MAX_TOKENS = 80  # one sentence; also caps the cost of a runaway reply
+CACHE_DIR = VISION_CACHE_DIR  # replaced in tests
 
 
 class VisionError(Exception):
@@ -118,15 +122,49 @@ def estimate_cost(duration: float, settings: VisionSettings = VISION) -> Tuple[i
     return frames, dollars
 
 
-def describe_all(frames: List[Frame], settings: VisionSettings, client: httpx.Client) -> List[str]:
-    """Describe frames in parallel, in order. Once one frame fails, frames not yet started are skipped."""
+def frame_cache_key(video_sha256: str, time: float, settings: VisionSettings) -> str:
+    """Same video, same frame time, same model, prompt and frame size: same description."""
+    parts = {"video_sha256": video_sha256, "time": time, "model": settings.model,
+             "prompt": FRAME_PROMPT, "max_tokens": FRAME_MAX_TOKENS, "max_width": settings.max_width}
+    return hashlib.sha256(json.dumps(parts, sort_keys=True).encode()).hexdigest()
+
+
+def load_cached_description(key: str) -> Optional[str]:
+    try:
+        description = json.loads((CACHE_DIR / f"{key}.json").read_text(encoding="utf-8"))["description"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return None  # missing or damaged: describe the frame again
+    return description if isinstance(description, str) and description else None
+
+
+def save_cached_description(key: str, description: str) -> None:
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    tmp = CACHE_DIR / f"{key}.tmp"
+    tmp.write_text(json.dumps({"description": description}), encoding="utf-8")
+    os.replace(tmp, CACHE_DIR / f"{key}.json")
+
+
+def describe_frame_cached(frame: Frame, video_sha256: str, settings: VisionSettings, client: httpx.Client) -> str:
+    key = frame_cache_key(video_sha256, frame.time, settings)
+    cached = load_cached_description(key)
+    if cached is not None:
+        return cached
+    description = describe_frame(frame, settings, client)
+    save_cached_description(key, description)
+    return description
+
+
+def describe_all(frames: List[Frame], video_sha256: str, settings: VisionSettings,
+                 client: httpx.Client) -> List[str]:
+    """Describe frames in parallel, in order, reusing cached descriptions. Once one frame fails,
+    frames not yet started are skipped."""
     stop = threading.Event()
 
     def one(frame: Frame) -> Optional[str]:
         if stop.is_set():
             return None
         try:
-            return describe_frame(frame, settings, client)
+            return describe_frame_cached(frame, video_sha256, settings, client)
         except Exception:
             stop.set()
             raise
@@ -151,7 +189,7 @@ def describe_video(media: MediaInfo, settings: VisionSettings = VISION,
         raise VisionError("no frames could be extracted from the video")
     http = client or httpx.Client(timeout=TIMEOUT_S)
     try:
-        descriptions = describe_all(frames, settings, http)
+        descriptions = describe_all(frames, media.sha256, settings, http)
     except OpenRouterError as e:
         raise VisionError(str(e)) from e
     finally:

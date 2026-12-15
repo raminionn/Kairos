@@ -10,6 +10,7 @@ VIDEOS_DIR = REPO_ROOT / "data" / "videos"
 WORK_DIR = REPO_ROOT / "data" / "work"
 CACHE_DIR = REPO_ROOT / "data" / "cache"
 ASR_CACHE_DIR = CACHE_DIR / "asr"
+VISION_CACHE_DIR = CACHE_DIR / "vision"
 
 AUDIO_SAMPLE_RATE = 16000
 AUDIO_CHANNELS = 1
