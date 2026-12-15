@@ -140,3 +140,9 @@ def test_closing_button_has_no_you_bubble():
     deck, brand = deck_from_brief(brief())
     html, _ = build_html(deck, _full(brand))
     assert 'class="you"' not in html
+
+
+def test_problem_slide_gets_its_own_design():
+    deck, brand = deck_from_brief(brief(problem="You never know which kit is real."))
+    html, _ = build_html(deck, _full(brand))
+    assert "slide--problem" in html and 'class="bubble"' in html and "q--big" in html
