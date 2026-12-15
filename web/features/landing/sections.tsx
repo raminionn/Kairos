@@ -12,7 +12,6 @@ import {
   Plus,
   ScanEye,
   ShieldCheck,
-  Sparkles,
   Upload,
   Waves,
   X,
@@ -97,12 +96,6 @@ function AppPreview() {
           <b className="on"><Film size={14} /> Video clips</b>
           <b><ImageIcon size={14} /> Product shots</b>
           <b><Layers size={14} /> Carousels</b>
-          <div className="app-proj">
-            <small>Projects</small>
-            <p className="on">podcast_ep42.mp4<em>done</em></p>
-            <p>honey_jar.jpg<em>done</em></p>
-            <p>5 funding myths<em>done</em></p>
-          </div>
         </aside>
         <main className="app-main">
           <div className="app-head">
@@ -159,24 +152,15 @@ export function Hero() {
           <span className="w">Content</span> <span className="w">Studio</span>
         </h1>
         <p className="hero-sub">
-          Turn long videos into ranked short clips, one product photo into studio shots, and your notes into
-          LinkedIn carousels. Every pick comes with its reason.
+          Long videos, product photos and notes in. Ready-to-post content out, with the reason behind every pick.
         </p>
         <div className="hero-cta">
           <PillLink href="/video">Upload a video</PillLink>
           <PillLink href="#results" tone="light">See real results</PillLink>
         </div>
-        <ul className="hero-trust">
-          <li><Sparkles size={15} /> Clips ranked with reasons</li>
-          <li><ShieldCheck size={15} /> Your product never altered</li>
-          <li><Layers size={15} /> Three tools, one upload</li>
-        </ul>
       </div>
       <div className="hero-stage">
         <div className="hero-app"><AppPreview /></div>
-        <div className="float f1" aria-hidden="true"><b>#1</b> 0.81 clip score</div>
-        <div className="float f2" aria-hidden="true"><Check size={14} strokeWidth={3} /> Product check passed</div>
-        <div className="float f3" aria-hidden="true"><Image src="/brand/kairos-mark-blue.png" alt="" width={422} height={480} /> 12 clips found</div>
       </div>
     </section>
   );
@@ -446,19 +430,12 @@ export function Faq() {
     ["How does Kairos decide which clip is the best?", "A model scores each candidate on hook, self-containment, emotional peak, pacing, retention risk and genre fit. Code combines the scores and ranks them, and every clip shows its reasons."],
     ["Will generated product photos change my product?", "No. Every image is checked against your original photo. If a check fails, Kairos puts your real product back or makes the image again."],
     ["Can I turn a video into a LinkedIn carousel?", "Yes. Pick a finished video job as the source, and Kairos plans the slides from its transcript."],
-    ["What files can I upload?", "MP4, MOV, MKV or WebM for video, and JPG, PNG or WebP for product photos."],
   ];
   return (
     <section className="faq" id="faq">
       <div className="faq-side">
         <h2 className="h2 left split">Frequently<br />asked questions</h2>
         <p className="lead">Quick answers about clips, product shots and carousels.</p>
-        <div className="ask">
-          <Image src="/brand/kairos-mark-lime.png" alt="" width={422} height={480} />
-          <b>Still have questions?</b>
-          <p>Try it on your own video. It takes a few minutes.</p>
-          <PillLink href="/video" tone="dark">Try it now</PillLink>
-        </div>
       </div>
       <div className="faq-list">
         {qs.map(([q, a], i) => (
@@ -475,16 +452,10 @@ export function Faq() {
 export function Cta() {
   return (
     <section className="cta" id="contact">
-      <div className="cta-bg" aria-hidden="true">
-        <Image className="cta-k k1" src="/brand/kairos-mark-lime.png" alt="" width={422} height={480} />
-        <Image className="cta-k k2" src="/brand/kairos-mark-white.png" alt="" width={422} height={480} />
-      </div>
+      <span className="cta-mark" aria-hidden="true"><Image src="/brand/kairos-mark-lime.png" alt="" width={422} height={480} /></span>
       <h2 className="h2 split">Ready to create<br />smarter?</h2>
-      <p className="lead">Upload one long video and get a week of content back, with the reasons behind every pick.</p>
-      <div className="hero-cta">
-        <PillLink href="/video" tone="light">Upload a video</PillLink>
-        <PillLink href="/product" tone="dark">Try product photos</PillLink>
-      </div>
+      <p className="lead">Upload one video and get a week of content back.</p>
+      <PillLink href="/video" tone="light">Start creating</PillLink>
     </section>
   );
 }
