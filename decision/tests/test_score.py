@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from contracts import Scores, Signals, Word
-from decision.score import load_energy, load_profile, total, words_per_sec, wps_value
+from decision.score import PROFILES, load_energy, load_profile, total, words_per_sec, wps_value
 
 ALL = dict(hook=10, self_containment=10, emotional_peak=10, pacing=10, retention_risk=1, genre_fit=10)
 
@@ -74,3 +74,12 @@ def test_total_null_energy_rescales_weights():
     got = total(scores, Signals(words_per_sec=3.0, audio_energy=None), p)
     w = {k: v for k, v in p.weights.items() if k != "audio_energy"}
     assert got == pytest.approx(round(1 - w["hook"] / sum(w.values()), 4))
+
+
+def test_every_profile_is_a_known_genre():
+    # A misspelled block would never match a real genre and silently fall back to default.
+    import yaml
+    from contracts.genres import GENRES
+
+    blocks = set(yaml.safe_load(PROFILES.read_text(encoding="utf-8"))) - {"default"}
+    assert not blocks - set(GENRES), f"profiles.yaml blocks that are not in contracts.genres.GENRES: {sorted(blocks - set(GENRES))}"
