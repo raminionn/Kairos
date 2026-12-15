@@ -22,6 +22,11 @@ product = [
     "rapidocr",
     "onnxruntime",
 ]
+understanding = [
+    "faster-whisper>=1.1,<2",
+    "av>=14,<17",  # faster-whisper 1.2.1 passes metadata_errors to av.open, which PyAV 17+ removed; without this pin uv picks av 19.x and ASR crashes
+    "httpx>=0.27,<1",
+]
 gpu = [  # gate models (BiRefNet, DINOv2); BiRefNet remote code needs timm, kornia, einops
     "torch",
     "torchvision",
