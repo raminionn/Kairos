@@ -27,7 +27,8 @@ from understanding.ingest import ingest
 from understanding.openrouter import reset_usage, usage
 from understanding.router import RouteDecision, choose_route, words_per_minute
 from understanding.shots import detect_shots
-from understanding.vision import VisionError, VisionResult, describe_video, estimate_cost, merge_segments
+from understanding.vision import (VisionError, VisionResult, describe_video, error_text, estimate_cost,
+                                 merge_segments)
 
 
 class RunError(Exception):
@@ -106,10 +107,11 @@ def run_vision(media: MediaInfo, route: str) -> Optional[VisionResult]:
         return None
     try:
         return describe_video(media)
-    except VisionError as e:
+    except Exception as e:  # any vision failure, not only API errors (issue #21)
+        reason = error_text(e)
         if route == "vision":
-            raise RunError(f"the vision route needs frame descriptions, but the vision path failed: {e}") from e
-        print(f"WARNING   vision path failed, continuing with the transcript only: {e}", file=sys.stderr)
+            raise RunError(f"the vision route needs frame descriptions, but the vision path failed: {reason}") from e
+        print(f"WARNING   vision path failed, continuing with the transcript only: {reason}", file=sys.stderr)
         return None
 
 

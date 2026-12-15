@@ -184,3 +184,37 @@ def test_shot_failure_gives_no_shots_and_a_warning(tmp_path, monkeypatch, capsys
     out = run_module.run(Path("unused.mp4"), out_dir=tmp_path)
     assert load_json(Understanding, out).shots == []
     assert "WARNING   shot detection failed" in capsys.readouterr().err
+
+
+NON_API_ERRORS = [
+    FileNotFoundError("data/work/t1/frames/0003.jpg"),
+    subprocess.CalledProcessError(1, "ffmpeg", stderr="Invalid data found"),
+    ValueError("bad image"),
+]
+
+
+def vision_raising(error):
+    def broken(media):
+        raise error
+    return broken
+
+
+@pytest.mark.parametrize("error", NON_API_ERRORS, ids=lambda e: type(e).__name__)
+def test_any_vision_error_on_both_route_falls_back_to_transcript(tmp_path, monkeypatch, capsys, error):
+    fake_stages(monkeypatch, ASR_BOTH)
+    monkeypatch.setattr(run_module, "describe_video", vision_raising(error))
+    u = load_json(Understanding, run_module.run(Path("unused.mp4"), out_dir=tmp_path))
+    assert [(s.text, s.visual) for s in u.segments] == [("ten words", None)]
+    assert "WARNING   vision path failed" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("error", NON_API_ERRORS, ids=lambda e: type(e).__name__)
+def test_any_vision_error_on_vision_route_exits_1(tmp_path, monkeypatch, capsys, error):
+    fake_stages(monkeypatch, ASR)
+    monkeypatch.setattr(run_module, "describe_video", vision_raising(error))
+    monkeypatch.setattr(sys, "argv", ["understanding.run", "unused.mp4", "--out", str(tmp_path)])
+    with pytest.raises(SystemExit) as e:
+        run_module.main()
+    assert e.value.code == 1
+    assert "error: the vision route needs frame descriptions" in capsys.readouterr().err
+    assert not (tmp_path / "understanding.json").exists()
