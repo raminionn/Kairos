@@ -68,7 +68,7 @@ def job(tmp_path, monkeypatch):
         calls["generate"].sort(key=lambda c: c["key"])
         return ProductResult.model_validate_json((tmp_path / "result.json").read_text(encoding="utf-8"))
 
-    return {"dir": tmp_path, "go": go, "calls": calls, "state": state}
+    return {"dir": tmp_path, "go": go, "calls": calls, "state": state, "config": config}
 
 
 # ---------------------------------------------------------------- product
@@ -252,3 +252,18 @@ def test_food_and_beauty_use_their_own_scene(job):
     job["go"](category="food")
     prompts = [c["prompt"] for c in job["calls"]["generate"]]
     assert "plinth" in prompts[0] and "flavour" in prompts[3]
+
+
+def test_debug_saves_every_step(job, monkeypatch):
+    monkeypatch.setattr(gate, "ocr_lines", lambda img: [("HELLO", 0.9, np.array([[1, 1], [9, 1], [9, 5], [1, 5]], float))])
+    job["config"]["debug"] = True
+    job["go"](category="fashion")
+    names = {p.name for p in (job["dir"] / "debug").iterdir()}
+    for step in ("1_source", "2_mask_raw", "3_mask_clean", "4_cutout", "5_text"):
+        assert f"photo0_{step}.png" in names
+    assert {"photo0_5_text.txt", "v1-a0_prompt.txt", "v1-a0_ref1.png"} <= names
+
+
+def test_no_debug_folder_by_default(job):
+    job["go"](category="food")
+    assert not (job["dir"] / "debug").exists()
