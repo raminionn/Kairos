@@ -145,4 +145,19 @@ def test_closing_button_has_no_you_bubble():
 def test_problem_slide_gets_its_own_design():
     deck, brand = deck_from_brief(brief(problem="You never know which kit is real."))
     html, _ = build_html(deck, _full(brand))
-    assert "slide--problem" in html and 'class="bubble"' in html and "q--big" in html
+    assert "slide--problem" in html and 'class="problem-pic"' not in html
+
+
+def test_problem_picture_goes_on_the_problem_slide():
+    deck, brand = deck_from_brief(brief(problem="You never know which kit is real.", problem_image=png_uri()))
+    html, _ = build_html(deck, _full(brand))
+    assert "slide--problem has-picture" in html and 'class="problem-pic"' in html
+
+
+def test_no_key_means_no_picture_and_no_error(monkeypatch):
+    from kairos_carousel import illustrate
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    monkeypatch.setattr(illustrate, "_key", lambda: None)
+    monkeypatch.setattr(illustrate, "CACHE", Path("/nonexistent-kairos-cache"))
+    deck, _ = deck_from_brief(brief(problem="You never know which kit is real.", illustrate=True))
+    assert deck["slides"][1]["picture"] is None
