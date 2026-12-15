@@ -79,10 +79,17 @@ def api_key() -> str:
     return key
 
 
-def chat(model: str, messages: List[Message], client: Optional[httpx.Client] = None) -> str:
-    """Send one chat request and return the reply text."""
+def chat(
+    model: str,
+    messages: List[Message],
+    client: Optional[httpx.Client] = None,
+    max_tokens: Optional[int] = None,
+) -> str:
+    """Send one chat request and return the reply text. max_tokens caps the length (and cost) of the reply."""
     headers = {"Authorization": f"Bearer {api_key()}", "X-Title": "Kairos"}
-    body = {"model": model, "messages": messages, "temperature": 0}
+    body: Dict[str, Any] = {"model": model, "messages": messages, "temperature": 0}
+    if max_tokens is not None:
+        body["max_tokens"] = max_tokens
     http = client or httpx.Client(timeout=TIMEOUT_S)
     try:
         response = post_with_retries(http, headers, body)
