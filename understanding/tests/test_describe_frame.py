@@ -4,7 +4,7 @@ import json
 import httpx
 import pytest
 
-from understanding import openrouter
+from understanding import openrouter, vision
 from understanding.config import VisionSettings
 from understanding.openrouter import OpenRouterError, reset_usage, usage
 from understanding.vision import FRAME_MAX_TOKENS, FRAME_PROMPT, Frame, describe_frame
@@ -64,3 +64,12 @@ def test_api_failure_raises(frame):
     client = httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(402, text="no credits")))
     with pytest.raises(OpenRouterError, match="402"):
         describe_frame(frame, client=client)
+
+
+def test_failed_cache_write_still_returns_the_description(frame, monkeypatch, capsys):
+    def broken(key, description):
+        raise OSError("disk full")
+    monkeypatch.setattr(vision, "save_cached_description", broken)
+    description = vision.describe_frame_cached(frame, "0" * 64, VisionSettings(), client_replying("A car."))
+    assert description == "A car."
+    assert "WARNING   could not save the vision cache" in capsys.readouterr().err
