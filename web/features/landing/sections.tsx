@@ -19,7 +19,6 @@ import {
 } from "lucide-react";
 import { MOCKUPS, SHOWCASE } from "./showcase";
 
-const pad = (n: number) => String(n).padStart(2, "0");
 
 /** Pill button with an arrow in a circle that slides on hover. */
 export function PillLink({ href, children, tone = "blue" }: { href: string; children: React.ReactNode; tone?: "blue" | "dark" | "light" }) {
@@ -229,92 +228,54 @@ export function BeforeAfterToggle() {
   );
 }
 
-function Compare({ old, now }: { old: string[]; now: string[] }) {
-  return (
-    <div className="cmp">
-      <div className="cmp-old">
-        <small>The usual way</small>
-        <ul>{old.map((t) => <li key={t}><X size={15} strokeWidth={3} />{t}</li>)}</ul>
-      </div>
-      <div className="cmp-new">
-        <small>With Kairos</small>
-        <ul>{now.map((t) => <li key={t}><Check size={15} strokeWidth={3} />{t}</li>)}</ul>
-      </div>
-    </div>
-  );
-}
-
-/** For online sellers. Scroll-driven: each product wipes from its phone photo to the Kairos shot. */
+/** For online sellers. Each card turns from phone photo to Kairos shot as it scrolls into view. */
 export function Results() {
   if (SHOWCASE.length === 0) return null;
+  const labels = ["Clothing", "Skincare", "Snacks"];
   return (
     <section className="uc uc-dark" id="results">
       <div className="uc-head">
         <span className="uc-tag">For online sellers</span>
-        <h2 className="h2 split">Selling online?<br />Skip the photoshoot.</h2>
-        <p className="lead">
-          No photographer, no studio, no props and no retouching bill. Take one photo on your phone and get catalogue and ad shots in minutes.
-        </p>
+        <h2 className="h2 split">No photographer.<br />No studio.</h2>
+        <p className="lead">Just your phone photo. Scroll to see what Kairos made.</p>
       </div>
-      <Compare
-        old={["Book a photographer", "Rent a studio and props", "Wait days for edits", "Pay again for every new look"]}
-        now={["One photo from your phone", "Shots ready in minutes", "Several looks at once", "Your product stays exactly as it is"]}
-      />
-      <p className="uc-cue">Real photos from sellers. Keep scrolling to see what Kairos made.</p>
-      <div className="rs">
-        <div className="rs-frame">
-          {SHOWCASE.map((p, i) => (
-            <div key={p.after} className="rs-slide" data-i={i}>
+      <div className="bx-row">
+        {SHOWCASE.map((p, i) => (
+          <figure key={p.after} className="bx">
+            <div className="bx-img">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={p.before} alt={`Before: ${p.title}`} />
-              <div className="rs-after">
+              <div className="bx-after">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={p.after} alt={`After: ${p.title}`} />
               </div>
-              <i className="rs-line" />
+              <i className="bx-line" />
+              <span className="bx-tag t-before">Phone photo</span>
+              <span className="bx-tag t-after">Kairos</span>
             </div>
-          ))}
-          <span className="rs-tag t-before">Phone photo</span>
-          <span className="rs-tag t-after">Kairos</span>
-        </div>
-        <div className="rs-copy">
-          {SHOWCASE.map((p, i) => (
-            <div key={p.after} className="rs-text" data-i={i}>
-              <small>{pad(i + 1)} / {pad(SHOWCASE.length)}</small>
-              <h3>{p.title}</h3>
-              <p>{p.note}</p>
-            </div>
-          ))}
-          <div className="rs-dots" aria-hidden="true">{SHOWCASE.map((p) => <i key={p.after}><b /></i>)}</div>
-        </div>
+            <figcaption>{labels[i] ?? p.title}</figcaption>
+          </figure>
+        ))}
       </div>
     </section>
   );
 }
 
-/** For app and web makers. Scroll-driven: the app mockup, then the website wipes in over it. */
+/** For app and web makers. Two mockups rise in as you scroll. */
 export function Mockups() {
   return (
     <section className="uc" id="mockups">
       <div className="uc-head">
         <span className="uc-tag">For app and web makers</span>
-        <h2 className="h2 split">Built an app or a site?<br />Show it like a launch.</h2>
-        <p className="lead">
-          Drop in plain screenshots. Kairos puts them on real phones and laptops in a styled scene. No designer and no mockup files needed.
-        </p>
-        <ul className="uc-chips">
-          <li>Portfolio</li><li>App store page</li><li>Launch post</li><li>Pitch deck</li>
-        </ul>
+        <h2 className="h2 split">Screenshots in.<br />Launch visuals out.</h2>
       </div>
-      <div className="mk-wrap">
-        <div className="mk-frame">
-          {MOCKUPS.map((m, i) => (
-            <figure key={m.src} className="mk-slide" data-i={i}>
-              <Image src={m.src} alt={m.title} width={1264} height={848} />
-              <figcaption><b>{m.title}</b><span>{m.note}</span></figcaption>
-            </figure>
-          ))}
-        </div>
+      <div className="mk-grid">
+        {MOCKUPS.map((m) => (
+          <figure key={m.src} className="mk">
+            <div className="mk-img"><Image src={m.src} alt={m.title} width={1264} height={848} /></div>
+            <figcaption>{m.title}</figcaption>
+          </figure>
+        ))}
       </div>
     </section>
   );
@@ -325,17 +286,9 @@ export function Clips() {
   return (
     <section className="uc uc-split" id="features">
       <div className="uc-head left">
-        <span className="uc-tag">For creators and podcasters</span>
-        <h2 className="h2 left split">Recorded an hour?<br />Post for a week.</h2>
-        <p className="lead">
-          Kairos watches the whole video, finds the moments worth sharing and cuts them into vertical clips. Every clip shows why it was picked.
-        </p>
-        <ul className="uc-list">
-          <li><Check size={16} strokeWidth={3} /> No scrubbing through the timeline</li>
-          <li><Check size={16} strokeWidth={3} /> Clips ranked from best to worst</li>
-          <li><Check size={16} strokeWidth={3} /> Ready for Reels, Shorts and TikTok</li>
-        </ul>
-        <PillLink href="/video">Upload a video</PillLink>
+        <span className="uc-tag">For creators</span>
+        <h2 className="h2 left split">One long video.<br />A week of clips.</h2>
+        <p className="lead">Ranked best first, with the reason for each pick.</p>
       </div>
       <div className="clip-vis" aria-hidden="true">
         <div className="cv-row">
@@ -356,23 +309,19 @@ export function Clips() {
   );
 }
 
-/** For founders on LinkedIn: notes in, carousel out. Slides drift sideways as you scroll. */
+/** For LinkedIn: notes in, carousel out. Slides drift sideways as you scroll. */
 export function Carousels() {
   return (
     <section className="uc uc-car" id="carousels">
       <div className="uc-head">
-        <span className="uc-tag">For founders and LinkedIn writers</span>
-        <h2 className="h2 split">Have an idea?<br />Make it a carousel.</h2>
-        <p className="lead">
-          Paste notes, a topic or a finished video. Kairos writes the slides and designs them in a clean style, ready to post as a PDF.
-        </p>
+        <span className="uc-tag">For LinkedIn</span>
+        <h2 className="h2 split">Your notes,<br />as a carousel.</h2>
       </div>
       <div className="car-track" aria-hidden="true">
         {["bold", "editorial", "midnight", "notebook", "bold", "editorial"].map((n, i) => (
           <Image key={n + i} src={`/carousel-themes/${n}.webp`} alt="" width={720} height={900} />
         ))}
       </div>
-      <div className="uc-foot"><PillLink href="/carousel" tone="dark">Make a carousel</PillLink></div>
     </section>
   );
 }
@@ -497,16 +446,17 @@ export function Footer() {
   return (
     <footer className="foot">
       <div className="foot-card">
-        <div className="foot-brand">
-          <Image src="/brand/kairos-logo-charcoal.png" alt="Kairos Creative Studio" width={705} height={900} />
-          <p>An AI content studio for clips, product shots and LinkedIn carousels.</p>
-          <PillLink href="/video" tone="dark">Start creating</PillLink>
-        </div>
-        <div className="foot-cols">
-          <div><b>Product</b><Link href="/video">Video clips</Link><Link href="/product">Product shots</Link><Link href="/carousel">Carousels</Link></div>
-          <div><b>Explore</b><a href="#results">Results</a><a href="#features">Features</a><a href="#how">How it works</a><a href="#faq">FAQ</a></div>
-        </div>
-        <div className="foot-base"><span>© 2026 Kairos Creative Studio</span><a href="#top">Back to top ↑</a></div>
+        <a className="brand" href="#top" aria-label="Kairos, back to top">
+          <Image src="/brand/kairos-mark-charcoal.png" alt="" width={422} height={480} />
+          <span>Kairos</span>
+        </a>
+        <nav className="foot-links" aria-label="Footer">
+          <Link href="/video">Video clips</Link>
+          <Link href="/product">Product shots</Link>
+          <Link href="/carousel">Carousels</Link>
+          <a href="#faq">FAQ</a>
+        </nav>
+        <span className="foot-copy">© 2026 Kairos Creative Studio</span>
       </div>
     </footer>
   );
