@@ -5,8 +5,10 @@ import { Inbox, Plus, WifiOff, X } from "lucide-react";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import type { Job, JobKind, Output } from "@/lib/api-types";
 import { useJobFeed } from "@/features/jobs/use-job-feed";
-import { StatusChip } from "@/components/ui/status-chip";
+import { StatusChip, stageText } from "@/components/ui/status-chip";
 import { timeAgo } from "@/features/jobs/kinds";
+import { useProjectNames } from "@/features/jobs/project-name";
+import { ProjectTitle } from "./components/project-title";
 import { BatchRow } from "./components/batch-row";
 import { PromptBar } from "./components/prompt-bar";
 import { Rail } from "./components/rail";
@@ -52,6 +54,7 @@ export function Workspace({ module }: { module: ModuleConfig }) {
   const { jobs, all, outputs, offline, loaded, submit } = useJobFeed(module.kind);
   const [selected, setSelected] = useState<Output | null>(null);
   const [filter, setFilter] = useState<Filter>("all");
+  const { nameOf, rename } = useProjectNames();
 
   const activeId = picked === undefined ? (urlJobId ?? null) : picked;
   const activeJob = activeId ? jobs.find((j) => j.id === activeId) : undefined;
@@ -96,17 +99,17 @@ export function Workspace({ module }: { module: ModuleConfig }) {
               const running = job.status === "queued" || job.status === "running";
               return (
                 <button key={job.id} type="button" onClick={() => open(job.id)} aria-current={on ? "true" : undefined}
-                  className={`w-full cursor-pointer rounded-xl border p-3 text-left transition-colors ${on ? "border-lime/70 bg-[#181a26]" : "border-line bg-[#13141d] hover:bg-[#171824]"}`}>
+                  className={`w-full cursor-pointer rounded-xl border p-3 text-left transition-colors ${on ? "border-lime/40 bg-[#181a26] shadow-[inset_3px_0_0_var(--color-lime)]" : "border-line bg-[#13141d] hover:bg-[#171824]"}`}>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="truncate text-xs font-bold text-white">{String(job.input?.name ?? job.id)}</span>
+                    <span className="truncate text-sm font-semibold text-white">{nameOf(job)}</span>
                     <StatusChip job={job} short />
                   </div>
+                  <p className="mt-1 truncate text-xs text-muted">{running ? stageText(job) : timeAgo(job.created_at)}</p>
                   {running && (
-                    <div className="mt-2 h-1 overflow-hidden rounded-full bg-white/10">
-                      <div className="h-full w-full animate-pulse rounded-full bg-lime" />
+                    <div className="mt-2 h-1 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-valuenow={job.progress} aria-valuemin={0} aria-valuemax={100}>
+                      <div className="h-full rounded-full bg-lime transition-[width] duration-700" style={{ width: `${Math.max(job.progress, 4)}%` }} />
                     </div>
                   )}
-                  <p className="mt-1.5 text-[10px] text-muted">{timeAgo(job.created_at)}</p>
                 </button>
               );
             })}
@@ -141,16 +144,19 @@ export function Workspace({ module }: { module: ModuleConfig }) {
               /* One project: live status, then results */
               <>
                 <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-line pb-5">
-                  <div className="min-w-0">
-                    <p className="text-xs text-muted">{module.title}</p>
-                    <h1 className="truncate text-2xl font-semibold tracking-tight text-white">{String(activeJob.input?.name ?? activeJob.id)}</h1>
+                  <div className="min-w-0 flex-1">
+                    <p className="mb-1 text-xs font-medium tracking-wider text-muted uppercase">{module.title}</p>
+                    <ProjectTitle key={activeJob.id} name={nameOf(activeJob)} onRename={(n) => rename(activeJob.id, n)} />
+                    <p className="mt-1 truncate text-xs text-muted">
+                      {[activeJob.input?.name && String(activeJob.input.name), `Created ${timeAgo(activeJob.created_at)}`, stageText(activeJob)].filter(Boolean).join(" · ")}
+                    </p>
                   </div>
                   <StatusChip job={activeJob} short />
                 </div>
 
                 {!module.renderProject && busy && (
                   <div role="status" className="mb-6 rounded-2xl border border-line bg-[#13141d] p-5">
-                    <p className="mb-2 text-sm font-medium text-white capitalize">{activeJob.stage ?? "Waiting to start"}…</p>
+                    <p className="mb-2 text-sm font-medium text-white">{stageText(activeJob)}</p>
                     <div className="h-2 overflow-hidden rounded-full bg-white/10">
                       <div className="h-full w-full animate-pulse rounded-full bg-lime" />
                     </div>
