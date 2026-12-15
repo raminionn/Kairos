@@ -160,48 +160,17 @@ export function Landing() {
       gsap.from(".tg", { y: 80, opacity: 0, scale: 0.96, duration: 1.2, ease: "power4.out", scrollTrigger: { trigger: ".tg", start: "top 85%" } });
       ScrollTrigger.create({ trigger: ".toggle-sec", start: "top top", end: "+=70%", pin: true, onUpdate: (st) => setTg(st.progress > 0.45 ? "after" : "before") });
 
-      // Real results: pin, then each product wipes from before to after.
-      const slides = $$(".rs-slide");
-      const texts = $$(".rs-text");
-      const dots = $$(".rs-dots b");
-      if (slides.length) {
-        gsap.set(slides, { "--pos": "100%" });
-        gsap.set(slides.slice(1), { autoAlpha: 0 });
-        gsap.set(texts.slice(1), { autoAlpha: 0, y: 30 });
-        gsap.set(dots, { scaleX: 0 });
-        const tl = gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: { trigger: ".rs", start: "center center", end: `+=${slides.length * 110}%`, pin: true, scrub: 0.6 } });
-        slides.forEach((sl, k) => {
-          tl.to(sl, { "--pos": "0%", duration: 1, ease: "power1.inOut" }, k === 0 ? 0.15 : ">");
-          tl.to(dots[k], { scaleX: 1, duration: 1 }, "<");
-          tl.to({}, { duration: 0.35 });
-          if (k < slides.length - 1) {
-            tl.to(sl, { autoAlpha: 0, scale: 0.96, duration: 0.4 });
-            tl.fromTo(slides[k + 1], { autoAlpha: 0, scale: 1.04 }, { autoAlpha: 1, scale: 1, duration: 0.4 }, "<");
-            tl.to(texts[k], { autoAlpha: 0, y: -30, duration: 0.3 }, "<");
-            tl.to(texts[k + 1], { autoAlpha: 1, y: 0, duration: 0.3 }, ">-0.05");
-          }
-        });
-      }
-
-      // Mockups: frame grows in, then the website wipes up over the app.
-      const mks = $$(".mk-slide");
-      if (mks.length > 1) {
-        gsap.set(mks.slice(1), { clipPath: "inset(100% 0% 0% 0%)" });
-        const ml = gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: { trigger: ".mk-wrap", start: "center center", end: `+=${(mks.length - 1) * 120 + 40}%`, pin: true, scrub: 0.6 } });
-        ml.to({}, { duration: 0.3 });
-        mks.slice(1).forEach((m, k) => {
-          ml.to(m, { clipPath: "inset(0% 0% 0% 0%)", duration: 1, ease: "power2.inOut" });
-          ml.fromTo(m.querySelector("img"), { scale: 1.2 }, { scale: 1, duration: 1, ease: "power2.out" }, "<");
-          ml.to(mks[k].querySelector("img"), { scale: 0.92, opacity: 0.4, duration: 1 }, "<");
-          ml.to({}, { duration: 0.3 });
-        });
-      }
-      gsap.fromTo(".mk-frame", { scale: 0.86, borderRadius: 60 }, { scale: 1, borderRadius: 28, ease: "none", scrollTrigger: { trigger: ".mk-wrap", start: "top bottom", end: "center center", scrub: true } });
-
-      // Use-case chapters.
-      $$(".cmp > div, .uc-chips li, .uc-list li").forEach((n, k) =>
-        gsap.from(n, { y: 30, opacity: 0, duration: 0.8, delay: (k % 4) * 0.06, ease: "power3.out", scrollTrigger: { trigger: n, start: "top 90%" } }),
+      // Sellers: cards rise, then each one wipes from phone photo to Kairos shot as it scrolls up.
+      gsap.from(".bx", { y: 90, opacity: 0, stagger: 0.12, duration: 1.1, ease: "power4.out", scrollTrigger: { trigger: ".bx-row", start: "top 85%" } });
+      $$(".bx-img").forEach((b) =>
+        gsap.fromTo(b, { "--pos": "100%" }, { "--pos": "0%", ease: "none", scrollTrigger: { trigger: b, start: "top 70%", end: "bottom 45%", scrub: 0.6 } }),
       );
+
+      // Mockups: tilt up and settle as they scroll in.
+      $$(".mk").forEach((m, k) =>
+        gsap.fromTo(m, { y: 140 + k * 60, rotateX: 14, scale: 0.92, opacity: 0.3 }, { y: 0, rotateX: 0, scale: 1, opacity: 1, ease: "none", scrollTrigger: { trigger: ".mk-grid", start: "top bottom", end: "center 55%", scrub: 0.6 } }),
+      );
+
       gsap.from(".cv-card", { y: 80, opacity: 0, stagger: 0.12, duration: 1.1, ease: "power4.out", scrollTrigger: { trigger: ".clip-vis", start: "top 80%" } });
       gsap.from(".why-card", { y: 40, opacity: 0, duration: 1, ease: "power3.out", scrollTrigger: { trigger: ".clip-vis", start: "top 70%" } });
       gsap.from(".why-card .why-bar i", { scaleX: 0, stagger: 0.1, duration: 1.1, ease: "power3.out", scrollTrigger: { trigger: ".why-card", start: "top 85%" } });
@@ -224,11 +193,9 @@ export function Landing() {
       gsap.from(".cta", { scale: 0.92, borderRadius: 120, ease: "none", scrollTrigger: { trigger: ".cta", start: "top bottom", end: "top 40%", scrub: true } });
       gsap.to(".k1", { rotate: 8, y: -80, ease: "none", scrollTrigger: { trigger: ".cta", start: "top bottom", end: "bottom top", scrub: true } });
       gsap.to(".k2", { rotate: -10, y: 80, ease: "none", scrollTrigger: { trigger: ".cta", start: "top bottom", end: "bottom top", scrub: true } });
-      gsap.from(".foot-card > *", { y: 40, opacity: 0, stagger: 0.08, duration: 0.9, ease: "power3.out", scrollTrigger: { trigger: ".foot", start: "top 90%" } });
     });
     mm.add("(prefers-reduced-motion: reduce)", () => {
       setTg("after");
-      $$(".rs, .mk-frame").forEach((n) => n.classList.add("static"));
       goStep(0, false);
       $$(".count").forEach((c) => { c.textContent = c.dataset.to ?? ""; });
     });
