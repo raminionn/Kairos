@@ -1,17 +1,28 @@
 """Vision path: sample frames from the video and describe them with a hosted VLM through OpenRouter.
 
-STUB: describe_video returns no segments and is_stub=True. To build the real version, implement
-describe_frame, then make describe_video return is_stub=False.
+STUB: describe_video returns no segments and is_stub=True. To build the real version,
+make describe_video use sample_frames and describe_frame and return is_stub=False.
 """
 
+import base64
 import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import List, Optional
 
+import httpx
+
 from contracts import MediaInfo, Segment
 from understanding.config import REPO_ROOT, VISION, WORK_DIR, VisionSettings
 from understanding.ingest import require_tool
+from understanding.openrouter import Message, chat
+
+FRAME_PROMPT = (
+    "This is one frame from a video. In one short sentence (at most 25 words), describe what is on "
+    "screen: people, actions, objects, setting and any readable on-screen text. "
+    "Reply with the sentence only."
+)
+FRAME_MAX_TOKENS = 80  # one sentence; also caps the cost of a runaway reply
 
 
 @dataclass(frozen=True)
@@ -59,10 +70,28 @@ def sample_frames(media: MediaInfo, settings: VisionSettings = VISION, out_dir: 
     return frames
 
 
-def describe_frame(frame: Frame, settings: VisionSettings = VISION) -> str:
-    """Send one frame to settings.model through OpenRouter (key from OPENROUTER_API_KEY in .env)
-    and return a one-sentence description of what is on screen."""
-    raise NotImplementedError("the VLM call is not built yet")
+def frame_messages(frame: Frame) -> List[Message]:
+    image = base64.b64encode(frame.path.read_bytes()).decode("ascii")
+    return [{
+        "role": "user",
+        "content": [
+            {"type": "text", "text": FRAME_PROMPT},
+            {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{image}"}},
+        ],
+    }]
+
+
+def clean_sentence(reply: str) -> str:
+    """First non-empty line of the reply, without surrounding quotes."""
+    line = next(line for line in reply.splitlines() if line.strip())
+    return line.strip().strip('"').strip()
+
+
+def describe_frame(frame: Frame, settings: VisionSettings = VISION, client: Optional[httpx.Client] = None) -> str:
+    """Send one frame to settings.model through OpenRouter and return one sentence about what is on screen.
+    Raises OpenRouterError if the call fails."""
+    reply = chat(settings.model, frame_messages(frame), client, max_tokens=FRAME_MAX_TOKENS)
+    return clean_sentence(reply)
 
 
 def frames_to_segments(frames: List[Frame], descriptions: List[str], duration: float) -> List[Segment]:
