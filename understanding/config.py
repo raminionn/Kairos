@@ -39,6 +39,7 @@ class VisionSettings:
 
     frame_interval_s: float = 5.0  # one frame every N seconds
     max_frames: int = 120  # caps the number of VLM calls per video
+    max_width: int = 768  # frames are scaled down to this width before sending
     model: str = "google/gemini-2.5-flash-lite"  # OpenRouter vision model, about $0.015 per 10 min video
 
 
