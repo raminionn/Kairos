@@ -72,8 +72,9 @@ The thresholds are placeholders in `understanding/config.py` and will be tuned f
 | Ingest (ffprobe and FFmpeg) | Done |
 | Speech to text (faster-whisper, cached) | Done |
 | Router | Working, thresholds still to tune |
-| Vision path | Stub (no model call yet) |
-| Genre classifier | Stub (no model call yet) |
+| Vision path (frame sampling and gemini-2.5-flash-lite via OpenRouter, cached) | Done |
+| Genre classifier (gemini-2.5-flash-lite via OpenRouter, cached, falls back to `unknown`) | Done |
+| Shot boundaries | Not started |
 | Decision | In progress |
 | Render | In progress |
 | API and web | Not started |
@@ -99,7 +100,17 @@ Put a video in `data/videos/` and run:
 python -m understanding.run data/videos/my_video.mp4
 ```
 
-This writes `data/work/my_video/understanding.json`. Until the vision path and genre classifier are built, the output shows STUB lines and genre is `unknown`.
+This writes `data/work/my_video/understanding.json` and `media.json` next to it. The vision path and the genre classifier call OpenRouter, so put your key in `.env` as `OPENROUTER_API_KEY`.
+
+### Costs and safety
+
+- Check the cost first with `--dry-run`. It runs ingest, speech to text and the router, then prints the planned vision and genre calls with an estimated price, and makes no API call.
+- Cap the number of frames sent to the vision model with `KAIROS_VISION_MAX_FRAMES` (default 120), for example `$env:KAIROS_VISION_MAX_FRAMES = "5"`.
+- Each API call is tried at most 3 times (2 retries with a short wait).
+- Every paid result is cached on disk: `data/cache/vision/` per frame and `data/cache/genre/` per prompt. A second run of the same video costs nothing.
+- After each run an `api` line shows the number of calls and tokens used.
+- If the genre call fails, genre is `unknown` with a warning. If vision fails on the both route, the output uses the transcript only with a warning. If vision fails on the vision route, the run stops with an error and exit code 1.
+- The key is only read from `.env` and is never printed. Tests never call the API.
 
 Route report over every video in `data/videos/` (writes `scratch/route_report.csv`):
 
@@ -142,7 +153,7 @@ web/          frontend
 eval/         evaluation scripts
 ```
 
-The folders `data/`, `scratch/` and `docs/` are local only and are not in Git. Generated files go under `data/` (work files in `data/work/<video_id>/` and the speech to text cache in `data/cache/asr/`).
+The folders `data/`, `scratch/` and `docs/` are local only and are not in Git. Generated files go under `data/` (work files in `data/work/<video_id>/` and caches in `data/cache/asr/`, `data/cache/vision/` and `data/cache/genre/`).
 
 ## Team workflow
 
