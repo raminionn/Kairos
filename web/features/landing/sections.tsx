@@ -103,7 +103,7 @@ function AppPreview() {
             <p>5 funding myths<em>done</em></p>
           </div>
         </aside>
-        <main className="app-main">
+        <div className="app-main">
           <div className="app-head">
             <div><small>Video clips</small><h4>podcast_ep42.mp4</h4></div>
             <span className="app-done">● done</span>
@@ -137,7 +137,7 @@ function AppPreview() {
               <p className="why-note">Strong question in the first 3 s, ends on a clear answer.</p>
             </div>
           </div>
-        </main>
+        </div>
       </div>
     </div>
   );

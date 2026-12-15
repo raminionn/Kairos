@@ -163,9 +163,9 @@ export function CarouselFields() {
       {/* STEP 1: Choose Template (Start Here) */}
       <div className={step === 1 ? "space-y-4" : "hidden"}>
         <div>
-          <h3 className="text-xs font-bold uppercase tracking-wider text-muted">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-muted">
             Step 1 · Choose Design Template
-          </h3>
+          </h2>
           <p className="mt-0.5 text-xs text-white/70">
             Select the visual foundation for your carousel slides.
           </p>
@@ -421,9 +421,9 @@ export function CarouselFields() {
       {/* STEP 3: Brand & Details */}
       <div className={step === 3 ? "space-y-4" : "hidden"}>
         <div>
-          <h3 className="text-xs font-bold uppercase tracking-wider text-muted">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-muted">
             Step 3 · Brand & Creator Details
-          </h3>
+          </h2>
           <p className="mt-0.5 text-xs text-white/70">
             Personalize the footer and closing CTA slide.
           </p>

@@ -61,3 +61,26 @@ body {
   background-image: radial-gradient(rgb(255 255 255 / 0.09) 1px, transparent 1px);
   background-size: 22px 22px;
 }
+
+/* Keyboard users: jump past the top bar. Hidden until focused. */
+.skip-link {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 200;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: var(--color-lime);
+  color: #111;
+  font-weight: 600;
+  transform: translateY(-160%);
+  transition: transform 0.2s;
+}
+.skip-link:focus-visible {
+  transform: none;
+  outline: 2px solid var(--color-blue2);
+  outline-offset: 2px;
+}
+main:focus {
+  outline: none;
+}

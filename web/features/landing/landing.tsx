@@ -169,7 +169,7 @@ export function Landing() {
 
       // Mockups: tilt up and settle as they scroll in.
       $$(".mk").forEach((m, k) =>
-        gsap.fromTo(m, { y: 140 + k * 60, rotateX: 14, scale: 0.92, opacity: 0.3 }, { y: 0, rotateX: 0, scale: 1, opacity: 1, ease: "none", scrollTrigger: { trigger: ".mk-grid", start: "top bottom", end: "center 55%", scrub: 0.6 } }),
+        gsap.fromTo(m, { y: 140 + k * 60, rotateX: 14, scale: 0.92 }, { y: 0, rotateX: 0, scale: 1, ease: "none", scrollTrigger: { trigger: ".mk-grid", start: "top bottom", end: "center 55%", scrub: 0.6 } }),
       );
 
       gsap.from(".cv-card", { y: 80, opacity: 0, stagger: 0.12, duration: 1.1, ease: "power4.out", scrollTrigger: { trigger: ".clip-vis", start: "top 80%" } });
@@ -212,7 +212,7 @@ export function Landing() {
       <div className="sprog" aria-hidden="true" />
       <Intro />
       <Nav />
-      <main>
+      <main id="main" tabIndex={-1}>
         <Hero />
         <BeforeAfterToggle />
         <Results />
