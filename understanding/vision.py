@@ -9,7 +9,9 @@ import hashlib
 import json
 import os
 import subprocess
+import sys
 import threading
+from contextlib import suppress
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -140,8 +142,13 @@ def load_cached_description(key: str) -> Optional[str]:
 def save_cached_description(key: str, description: str) -> None:
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
     tmp = CACHE_DIR / f"{key}.tmp"
-    tmp.write_text(json.dumps({"description": description}), encoding="utf-8")
-    os.replace(tmp, CACHE_DIR / f"{key}.json")
+    try:
+        tmp.write_text(json.dumps({"description": description}), encoding="utf-8")
+        os.replace(tmp, CACHE_DIR / f"{key}.json")
+    except OSError:
+        with suppress(OSError):
+            tmp.unlink(missing_ok=True)
+        raise
 
 
 def describe_frame_cached(frame: Frame, video_sha256: str, settings: VisionSettings, client: httpx.Client) -> str:
@@ -150,7 +157,10 @@ def describe_frame_cached(frame: Frame, video_sha256: str, settings: VisionSetti
     if cached is not None:
         return cached
     description = describe_frame(frame, settings, client)
-    save_cached_description(key, description)
+    try:
+        save_cached_description(key, description)
+    except OSError as e:  # a failed cache write must not lose a paid result or stop the other frames
+        print(f"WARNING   could not save the vision cache for frame {frame.time:.1f} s: {e}", file=sys.stderr)
     return description
 
 
@@ -177,21 +187,31 @@ def describe_all(frames: List[Frame], video_sha256: str, settings: VisionSetting
     return [f.result() for f in futures]
 
 
+def error_text(error: Exception) -> str:
+    """A readable one-line reason for any error, with the last FFmpeg stderr line if there is one."""
+    if isinstance(error, (OpenRouterError, VisionError)):
+        return str(error)
+    text = f"{type(error).__name__}: {error}"
+    stderr = str(getattr(error, "stderr", None) or "").strip()
+    return f"{text} ({stderr.splitlines()[-1]})" if stderr else text
+
+
 def describe_video(media: MediaInfo, settings: VisionSettings = VISION,
                    client: Optional[httpx.Client] = None) -> VisionResult:
-    """Sample frames, describe each one, and turn them into visual segments."""
+    """Sample frames, describe each one, and turn them into visual segments.
+    Any failure (API, FFmpeg, a missing or bad frame) is raised as a VisionError."""
     try:
         api_key()  # fail before extracting frames if there is no key
         frames = sample_frames(media, settings)
-    except (OpenRouterError, subprocess.CalledProcessError, OSError, RuntimeError) as e:
-        raise VisionError(str(e)) from e
+    except Exception as e:
+        raise VisionError(error_text(e)) from e
     if not frames:
         raise VisionError("no frames could be extracted from the video")
     http = client or httpx.Client(timeout=TIMEOUT_S)
     try:
         descriptions = describe_all(frames, media.sha256, settings, http)
-    except OpenRouterError as e:
-        raise VisionError(str(e)) from e
+    except Exception as e:
+        raise VisionError(error_text(e)) from e
     finally:
         if client is None:
             http.close()

@@ -1,5 +1,5 @@
 """Safety net for every test in understanding/tests: no real API calls, ever, and no writes
-into the real data/cache folders.
+into the real data/cache or data/models folders.
 
 The real key in .env is removed for each test, and real network traffic is blocked.
 Tests that need a key set a fake one; fake connections (httpx.MockTransport) keep working.
@@ -8,7 +8,7 @@ Tests that need a key set a fake one; fake connections (httpx.MockTransport) kee
 import httpx
 import pytest
 
-from understanding import genre, vision
+from understanding import config, genre, vision
 
 
 def _no_network(self, request):
@@ -21,3 +21,4 @@ def no_real_api_calls(monkeypatch, tmp_path):
     monkeypatch.setattr(httpx.HTTPTransport, "handle_request", _no_network)
     monkeypatch.setattr(vision, "CACHE_DIR", tmp_path / "cache" / "vision")
     monkeypatch.setattr(genre, "CACHE_DIR", tmp_path / "cache" / "genre")
+    monkeypatch.setattr(config, "MODELS_DIR", tmp_path / "models")

@@ -111,3 +111,17 @@ def test_damaged_cache_file_is_described_again(three_frames):
         path.write_text("{broken")
     describe_video(MEDIA, SETTINGS, ok_client())
     assert usage().calls == 6
+
+
+def test_missing_frame_file_is_a_vision_error(three_frames):
+    three_frames[1].path.unlink()
+    with pytest.raises(VisionError, match="0001.jpg"):
+        describe_video(MEDIA, SETTINGS, ok_client())
+
+
+def test_any_frame_sampling_error_is_a_vision_error(monkeypatch):
+    def broken(media, settings):
+        raise ValueError("odd frame size")
+    monkeypatch.setattr(vision, "sample_frames", broken)
+    with pytest.raises(VisionError, match="odd frame size"):
+        describe_video(MEDIA, SETTINGS, ok_client())

@@ -4,7 +4,7 @@ import httpx
 import pytest
 
 from contracts import Segment
-from understanding import openrouter
+from understanding import genre, openrouter
 from understanding.config import GenreSettings
 from understanding.genre import GENRE_MAX_TOKENS, GenreResult, classify_genre
 from understanding.openrouter import reset_usage, usage
@@ -104,3 +104,12 @@ def test_estimate_cost():
     from understanding.genre import estimate_cost
     settings = GenreSettings(price_in_per_mtok=0.10, price_out_per_mtok=0.40, est_tokens_in=1200, est_tokens_out=20)
     assert estimate_cost(settings) == pytest.approx(0.000128)
+
+
+def test_failed_cache_write_still_returns_the_result(monkeypatch, capsys):
+    def broken(key, result):
+        raise OSError("disk full")
+    monkeypatch.setattr(genre, "save_cached_genre", broken)
+    result = classify_genre(SEGMENTS, 140.0, client=client('{"genre": "gaming", "confidence": 0.9}'))
+    assert result == GenreResult("gaming", 0.9)
+    assert "WARNING   could not save the genre cache" in capsys.readouterr().err
