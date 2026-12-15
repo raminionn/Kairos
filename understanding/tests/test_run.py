@@ -1,10 +1,11 @@
+import subprocess
 import sys
 from pathlib import Path
 
 import pytest
 
 import understanding.run as run_module
-from contracts import MediaInfo, Segment, Understanding, Word, load_json
+from contracts import MediaInfo, Segment, Shot, Understanding, Word, load_json
 from understanding.asr import ASRResult
 from understanding.genre import GenreResult
 from understanding.router import RouteDecision
@@ -23,6 +24,13 @@ ASR = ASRResult(
 )
 VISION = VisionResult([Segment(start=0.0, end=10.0, visual="a cat")])
 GENRE = GenreResult("talk", 0.8)
+SHOTS = [Shot(start=0.0, end=4.0), Shot(start=4.0, end=10.0)]
+
+
+@pytest.fixture(autouse=True)
+def fake_shots(monkeypatch):
+    """No FFmpeg in these tests: the fake videos do not exist."""
+    monkeypatch.setattr(run_module, "detect_shots", lambda src, duration: SHOTS)
 
 
 def build(route, vision=None):
@@ -152,3 +160,27 @@ def test_dry_run_on_the_transcript_route_still_counts_genre(tmp_path, monkeypatc
     out = capsys.readouterr().out
     assert "route     transcript" in out and "frames    0" in out
     assert "vision    est" not in out and "genre     est $0.0001" in out and "total     est $0.0001" in out
+
+
+def test_shots_are_written_to_understanding_json(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(run_module, "ingest", lambda video, video_id=None: MEDIA)
+    monkeypatch.setattr(run_module, "transcribe", lambda media: ASR)
+    monkeypatch.setattr(run_module, "classify_genre", lambda segments, duration: GENRE)
+    monkeypatch.setattr(run_module, "describe_video", lambda media: VISION)
+    out = run_module.run(Path("unused.mp4"), out_dir=tmp_path)
+    assert load_json(Understanding, out).shots == SHOTS
+    assert "2 shots" in capsys.readouterr().out
+
+
+def test_shot_failure_gives_no_shots_and_a_warning(tmp_path, monkeypatch, capsys):
+    def broken(src, duration):
+        raise subprocess.CalledProcessError(1, "ffmpeg")
+
+    monkeypatch.setattr(run_module, "ingest", lambda video, video_id=None: MEDIA)
+    monkeypatch.setattr(run_module, "transcribe", lambda media: ASR)
+    monkeypatch.setattr(run_module, "classify_genre", lambda segments, duration: GENRE)
+    monkeypatch.setattr(run_module, "describe_video", lambda media: VISION)
+    monkeypatch.setattr(run_module, "detect_shots", broken)
+    out = run_module.run(Path("unused.mp4"), out_dir=tmp_path)
+    assert load_json(Understanding, out).shots == []
+    assert "WARNING   shot detection failed" in capsys.readouterr().err
