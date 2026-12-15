@@ -11,6 +11,8 @@ import {
   Mic,
   Plus,
   ScanEye,
+  ShieldCheck,
+  Sparkles,
   Upload,
   Waves,
   X,
@@ -95,6 +97,12 @@ function AppPreview() {
           <b className="on"><Film size={14} /> Video clips</b>
           <b><ImageIcon size={14} /> Product shots</b>
           <b><Layers size={14} /> Carousels</b>
+          <div className="app-proj">
+            <small>Projects</small>
+            <p className="on">podcast_ep42.mp4<em>done</em></p>
+            <p>honey_jar.jpg<em>done</em></p>
+            <p>5 funding myths<em>done</em></p>
+          </div>
         </aside>
         <main className="app-main">
           <div className="app-head">
@@ -151,15 +159,24 @@ export function Hero() {
           <span className="w">Content</span> <span className="w">Studio</span>
         </h1>
         <p className="hero-sub">
-          Long videos, product photos and notes in. Ready-to-post content out, with the reason behind every pick.
+          Turn long videos into ranked short clips, one product photo into studio shots, and your notes into
+          LinkedIn carousels. Every pick comes with its reason.
         </p>
         <div className="hero-cta">
           <PillLink href="/video">Upload a video</PillLink>
           <PillLink href="#results" tone="light">See real results</PillLink>
         </div>
+        <ul className="hero-trust">
+          <li><Sparkles size={15} /> Clips ranked with reasons</li>
+          <li><ShieldCheck size={15} /> Your product never altered</li>
+          <li><Layers size={15} /> Three tools, one upload</li>
+        </ul>
       </div>
       <div className="hero-stage">
         <div className="hero-app"><AppPreview /></div>
+        <div className="float f1" aria-hidden="true"><b>#1</b> 0.81 clip score</div>
+        <div className="float f2" aria-hidden="true"><Check size={14} strokeWidth={3} /> Product check passed</div>
+        <div className="float f3" aria-hidden="true"><Image src="/brand/kairos-mark-blue.png" alt="" width={422} height={480} /> 12 clips found</div>
       </div>
     </section>
   );
@@ -212,16 +229,38 @@ export function BeforeAfterToggle() {
   );
 }
 
-/** Scroll-driven: each product wipes from its before photo to the Kairos result. */
+function Compare({ old, now }: { old: string[]; now: string[] }) {
+  return (
+    <div className="cmp">
+      <div className="cmp-old">
+        <small>The usual way</small>
+        <ul>{old.map((t) => <li key={t}><X size={15} strokeWidth={3} />{t}</li>)}</ul>
+      </div>
+      <div className="cmp-new">
+        <small>With Kairos</small>
+        <ul>{now.map((t) => <li key={t}><Check size={15} strokeWidth={3} />{t}</li>)}</ul>
+      </div>
+    </div>
+  );
+}
+
+/** For online sellers. Scroll-driven: each product wipes from its phone photo to the Kairos shot. */
 export function Results() {
   if (SHOWCASE.length === 0) return null;
   return (
-    <section className="results" id="results">
-      <div className="sec-head center">
-        <Badge>Real results</Badge>
-        <h2 className="h2 split">Before Kairos.<br />After Kairos.</h2>
-        <p className="lead">Real photos people gave Kairos, and what it made from them. Keep scrolling.</p>
+    <section className="uc uc-dark" id="results">
+      <div className="uc-head">
+        <span className="uc-tag">For online sellers</span>
+        <h2 className="h2 split">Selling online?<br />Skip the photoshoot.</h2>
+        <p className="lead">
+          No photographer, no studio, no props and no retouching bill. Take one photo on your phone and get catalogue and ad shots in minutes.
+        </p>
       </div>
+      <Compare
+        old={["Book a photographer", "Rent a studio and props", "Wait days for edits", "Pay again for every new look"]}
+        now={["One photo from your phone", "Shots ready in minutes", "Several looks at once", "Your product stays exactly as it is"]}
+      />
+      <p className="uc-cue">Real photos from sellers. Keep scrolling to see what Kairos made.</p>
       <div className="rs">
         <div className="rs-frame">
           {SHOWCASE.map((p, i) => (
@@ -235,8 +274,8 @@ export function Results() {
               <i className="rs-line" />
             </div>
           ))}
-          <span className="rs-tag t-before">Before</span>
-          <span className="rs-tag t-after">After</span>
+          <span className="rs-tag t-before">Phone photo</span>
+          <span className="rs-tag t-after">Kairos</span>
         </div>
         <div className="rs-copy">
           {SHOWCASE.map((p, i) => (
@@ -253,65 +292,87 @@ export function Results() {
   );
 }
 
-/** Scroll-driven: the app mockup, then the website mockup wipes in over it. */
+/** For app and web makers. Scroll-driven: the app mockup, then the website wipes in over it. */
 export function Mockups() {
   return (
-    <section className="mocks" id="mockups">
-      <div className="sec-head center">
-        <Badge>Mockups</Badge>
-        <h2 className="h2 split">Screens become<br />launch visuals</h2>
-        <p className="lead">Drop in app or website screenshots. Kairos puts them on real devices in a styled scene.</p>
+    <section className="uc" id="mockups">
+      <div className="uc-head">
+        <span className="uc-tag">For app and web makers</span>
+        <h2 className="h2 split">Built an app or a site?<br />Show it like a launch.</h2>
+        <p className="lead">
+          Drop in plain screenshots. Kairos puts them on real phones and laptops in a styled scene. No designer and no mockup files needed.
+        </p>
+        <ul className="uc-chips">
+          <li>Portfolio</li><li>App store page</li><li>Launch post</li><li>Pitch deck</li>
+        </ul>
       </div>
-      <div className="mk-frame">
-        {MOCKUPS.map((m, i) => (
-          <figure key={m.src} className="mk-slide" data-i={i}>
-            <Image src={m.src} alt={m.title} width={1264} height={848} />
-            <figcaption><b>{m.title}</b><span>{m.note}</span></figcaption>
-          </figure>
-        ))}
+      <div className="mk-wrap">
+        <div className="mk-frame">
+          {MOCKUPS.map((m, i) => (
+            <figure key={m.src} className="mk-slide" data-i={i}>
+              <Image src={m.src} alt={m.title} width={1264} height={848} />
+              <figcaption><b>{m.title}</b><span>{m.note}</span></figcaption>
+            </figure>
+          ))}
+        </div>
       </div>
     </section>
   );
 }
 
-export function Features() {
+/** For creators: long video in, ranked clips out. */
+export function Clips() {
   return (
-    <section className="features" id="features">
-      <div className="sec-head split-head">
-        <div>
-          <Badge>Core features</Badge>
-          <h2 className="h2 left split">Everything you need<br />to create with confidence</h2>
+    <section className="uc uc-split" id="features">
+      <div className="uc-head left">
+        <span className="uc-tag">For creators and podcasters</span>
+        <h2 className="h2 left split">Recorded an hour?<br />Post for a week.</h2>
+        <p className="lead">
+          Kairos watches the whole video, finds the moments worth sharing and cuts them into vertical clips. Every clip shows why it was picked.
+        </p>
+        <ul className="uc-list">
+          <li><Check size={16} strokeWidth={3} /> No scrubbing through the timeline</li>
+          <li><Check size={16} strokeWidth={3} /> Clips ranked from best to worst</li>
+          <li><Check size={16} strokeWidth={3} /> Ready for Reels, Shorts and TikTok</li>
+        </ul>
+        <PillLink href="/video">Upload a video</PillLink>
+      </div>
+      <div className="clip-vis" aria-hidden="true">
+        <div className="cv-row">
+          {[["#2", "0.77", "The hiring mistake", "g3"], ["#1", "0.81", "Why most first rounds fail", "g1"], ["#3", "0.72", "Burn rate in a minute", "g2"]].map(([r, sc, t, g]) => (
+            <div key={r} className={`cv-card ${g}${r === "#1" ? " top" : ""}`}>
+              <span className="rank">{r}</span><em>{sc}</em><p>{t}</p>
+            </div>
+          ))}
         </div>
-        <div className="sec-aside">
-          <p>Three tools that share one upload and explain every result.</p>
-          <PillLink href="/video" tone="dark">Start creating</PillLink>
+        <div className="why-card">
+          <small>Why #1 was picked</small>
+          {([["Hook", 88], ["Self-contained", 74], ["Emotional peak", 62]] as const).map(([k, v]) => (
+            <div key={k} className="why-row"><span>{k}</span><div className="why-bar"><i style={{ "--w": `${v}%` } as React.CSSProperties} /></div><b>{(v / 100).toFixed(2)}</b></div>
+          ))}
         </div>
       </div>
-      <div className="bento">
-        <Link className="card c-clips reveal-card" href="/video">
-          <h3>Video to ranked clips</h3>
-          <div className="stack-clips" aria-hidden="true">
-            {[["#1", "0.81"], ["#2", "0.77"], ["#3", "0.72"]].map(([r, s], i) => (
-              <div key={r} className={`sc sc${i}`}><span>{r}</span><em>{s}</em></div>
-            ))}
-          </div>
-          <div className="chips"><span>Hook</span><span>Pacing</span><span>Emotion</span><span>Genre fit</span></div>
-        </Link>
-        <Link className="card c-product reveal-card" href="/product">
-          <h3>Studio product shots</h3>
-          <div className="fan" aria-hidden="true">
-            {["serum-after-1", "shirt-front-after", "candy-after"].map((n, i) => (
-              <Image key={n} className={`fan-${i}`} src={`/showcase/${n}.webp`} alt="" width={928} height={1152} />
-            ))}
-          </div>
-          <p>One photo in, three ad-ready images out.</p>
-        </Link>
-        <Link className="card c-carousel reveal-card" href="/carousel">
-          <h3>LinkedIn carousels</h3>
-          <div className="swipe" aria-hidden="true"><span>SWIPE</span><ArrowRight size={44} strokeWidth={2.6} /></div>
-          <p>Notes, a topic or a finished video, turned into slides.</p>
-        </Link>
+    </section>
+  );
+}
+
+/** For founders on LinkedIn: notes in, carousel out. Slides drift sideways as you scroll. */
+export function Carousels() {
+  return (
+    <section className="uc uc-car" id="carousels">
+      <div className="uc-head">
+        <span className="uc-tag">For founders and LinkedIn writers</span>
+        <h2 className="h2 split">Have an idea?<br />Make it a carousel.</h2>
+        <p className="lead">
+          Paste notes, a topic or a finished video. Kairos writes the slides and designs them in a clean style, ready to post as a PDF.
+        </p>
       </div>
+      <div className="car-track" aria-hidden="true">
+        {["bold", "editorial", "midnight", "notebook", "bold", "editorial"].map((n, i) => (
+          <Image key={n + i} src={`/carousel-themes/${n}.webp`} alt="" width={720} height={900} />
+        ))}
+      </div>
+      <div className="uc-foot"><PillLink href="/carousel" tone="dark">Make a carousel</PillLink></div>
     </section>
   );
 }
@@ -389,12 +450,19 @@ export function Faq() {
     ["How does Kairos decide which clip is the best?", "A model scores each candidate on hook, self-containment, emotional peak, pacing, retention risk and genre fit. Code combines the scores and ranks them, and every clip shows its reasons."],
     ["Will generated product photos change my product?", "No. Every image is checked against your original photo. If a check fails, Kairos puts your real product back or makes the image again."],
     ["Can I turn a video into a LinkedIn carousel?", "Yes. Pick a finished video job as the source, and Kairos plans the slides from its transcript."],
+    ["What files can I upload?", "MP4, MOV, MKV or WebM for video, and JPG, PNG or WebP for product photos."],
   ];
   return (
     <section className="faq" id="faq">
       <div className="faq-side">
         <h2 className="h2 left split">Frequently<br />asked questions</h2>
         <p className="lead">Quick answers about clips, product shots and carousels.</p>
+        <div className="ask">
+          <Image src="/brand/kairos-mark-lime.png" alt="" width={422} height={480} />
+          <b>Still have questions?</b>
+          <p>Try it on your own video. It takes a few minutes.</p>
+          <PillLink href="/video" tone="dark">Try it now</PillLink>
+        </div>
       </div>
       <div className="faq-list">
         {qs.map(([q, a], i) => (
@@ -411,10 +479,16 @@ export function Faq() {
 export function Cta() {
   return (
     <section className="cta" id="contact">
-      <span className="cta-mark" aria-hidden="true"><Image src="/brand/kairos-mark-lime.png" alt="" width={422} height={480} /></span>
+      <div className="cta-bg" aria-hidden="true">
+        <Image className="cta-k k1" src="/brand/kairos-mark-lime.png" alt="" width={422} height={480} />
+        <Image className="cta-k k2" src="/brand/kairos-mark-white.png" alt="" width={422} height={480} />
+      </div>
       <h2 className="h2 split">Ready to create<br />smarter?</h2>
-      <p className="lead">Upload one video and get a week of content back.</p>
-      <PillLink href="/video" tone="light">Start creating</PillLink>
+      <p className="lead">Upload one long video and get a week of content back, with the reasons behind every pick.</p>
+      <div className="hero-cta">
+        <PillLink href="/video" tone="light">Upload a video</PillLink>
+        <PillLink href="/product" tone="dark">Try product photos</PillLink>
+      </div>
     </section>
   );
 }
