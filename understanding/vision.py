@@ -1,15 +1,17 @@
 """Vision path: sample frames from the video and describe them with a hosted VLM through OpenRouter.
 
 STUB: describe_video returns no segments and is_stub=True. To build the real version, implement
-sample_frames and describe_frame, then make describe_video return is_stub=False.
+describe_frame, then make describe_video return is_stub=False.
 """
 
+import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import List, Optional
 
 from contracts import MediaInfo, Segment
-from understanding.config import VISION, VisionSettings
+from understanding.config import REPO_ROOT, VISION, WORK_DIR, VisionSettings
+from understanding.ingest import require_tool
 
 
 @dataclass(frozen=True)
@@ -24,10 +26,37 @@ class VisionResult:
     is_stub: bool = False
 
 
+def frame_times(duration: float, interval: float, max_frames: int) -> List[float]:
+    """One time every `interval` seconds; if that gives too many, spread max_frames evenly instead."""
+    if duration <= 0 or max_frames <= 0:
+        return []
+    count = int(duration // interval) + (1 if duration % interval else 0)
+    if count > max_frames:
+        interval, count = duration / max_frames, max_frames
+    return [round(i * interval, 3) for i in range(count)]
+
+
+def extract_frame(src: Path, time: float, dst: Path, max_width: int) -> bool:
+    """Save the frame at `time` as a jpg no wider than max_width. FFmpeg applies the video's
+    rotation itself (autorotate), so portrait phone videos come out upright."""
+    cmd = [require_tool("ffmpeg"), "-y", "-v", "error", "-ss", f"{time:.3f}", "-i", str(src),
+           "-frames:v", "1", "-vf", f"scale='min({max_width},iw)':-2", "-q:v", "3", str(dst)]
+    subprocess.run(cmd, capture_output=True, text=True, check=True)
+    return dst.is_file()
+
+
 def sample_frames(media: MediaInfo, settings: VisionSettings = VISION, out_dir: Optional[Path] = None) -> List[Frame]:
-    """Extract one frame every settings.frame_interval_s seconds (at most settings.max_frames)
-    with FFmpeg into data/work/<video_id>/frames/, honouring media.rotation."""
-    raise NotImplementedError("frame sampling is not built yet")
+    """Extract frames into data/work/<video_id>/frames/ (or out_dir). A time with no frame
+    (for example at the very end) is skipped."""
+    src = REPO_ROOT / media.source_path
+    folder = Path(out_dir or WORK_DIR / media.video_id / "frames")
+    folder.mkdir(parents=True, exist_ok=True)
+    frames = []
+    for i, t in enumerate(frame_times(media.duration, settings.frame_interval_s, settings.max_frames)):
+        dst = folder / f"{i:04d}.jpg"
+        if extract_frame(src, t, dst, settings.max_width):
+            frames.append(Frame(time=t, path=dst))
+    return frames
 
 
 def describe_frame(frame: Frame, settings: VisionSettings = VISION) -> str:
