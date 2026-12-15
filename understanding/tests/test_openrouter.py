@@ -81,29 +81,29 @@ def test_http_error_does_not_leak_the_key():
 
 
 def test_network_error_after_all_retries(waits):
-    handler = replies(*[httpx.ConnectError("down")] * 4)
+    handler = replies(*[httpx.ConnectError("down")] * 3)
     with pytest.raises(OpenRouterError, match="could not reach"):
         chat("some/model", MESSAGES, mock_client(handler))
-    assert handler.calls == 4 and waits == [2, 4, 8]
+    assert handler.calls == 3 and waits == [1, 2]
 
 
 def test_busy_then_ok(waits):
     handler = replies(httpx.Response(429), httpx.Response(503), reply("ok"))
     assert chat("some/model", MESSAGES, mock_client(handler)) == "ok"
-    assert handler.calls == 3 and waits == [2, 4]
+    assert handler.calls == 3 and waits == [1, 2]
 
 
 def test_network_blip_then_ok(waits):
     handler = replies(httpx.ReadTimeout("slow"), reply("ok"))
     assert chat("some/model", MESSAGES, mock_client(handler)) == "ok"
-    assert waits == [2]
+    assert waits == [1]
 
 
 def test_always_busy_gives_up(waits):
-    handler = replies(*[httpx.Response(503)] * 4)
+    handler = replies(*[httpx.Response(503)] * 3, reply("would be ok on a 4th try"))
     with pytest.raises(OpenRouterError, match="busy"):
         chat("some/model", MESSAGES, mock_client(handler))
-    assert handler.calls == 4
+    assert handler.calls == 3  # never a 4th try
 
 
 @pytest.mark.parametrize("status", [400, 401, 402, 404])
