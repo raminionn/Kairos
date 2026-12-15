@@ -2,8 +2,12 @@
 
 The allowed genres always come from contracts/genres.py. If classification fails (no key, API
 error, bad reply), the genre falls back to "unknown" with a warning and the run continues.
+Successful results are cached by prompt and model, so the same video is never paid for twice.
 """
 
+import hashlib
+import json
+import os
 import sys
 from dataclasses import dataclass
 from typing import Dict, List, Optional, Sequence
@@ -14,10 +18,11 @@ from pydantic import BaseModel, Field, field_validator
 import contracts.genres as genre_list
 from contracts import UNKNOWN_GENRE, Segment
 from contracts.genres import check_genre
-from understanding.config import GENRE, GenreSettings
+from understanding.config import GENRE, GENRE_CACHE_DIR, GenreSettings
 from understanding.openrouter import OpenRouterError, chat, parse_json
 
 GENRE_MAX_TOKENS = 60  # a short JSON reply; also caps the cost of a runaway reply
+CACHE_DIR = GENRE_CACHE_DIR  # replaced in tests
 
 
 @dataclass(frozen=True)
@@ -106,6 +111,27 @@ def parse_response(raw: str) -> GenreResult:
     return GenreResult(genre=reply.genre, confidence=round(reply.confidence, 3))
 
 
+def genre_cache_key(prompt: str, settings: GenreSettings) -> str:
+    """The prompt already holds the video's content, so the same video gives the same key."""
+    parts = {"prompt": prompt, "model": settings.model, "max_tokens": GENRE_MAX_TOKENS}
+    return hashlib.sha256(json.dumps(parts, sort_keys=True).encode()).hexdigest()
+
+
+def load_cached_genre(key: str) -> Optional[GenreResult]:
+    try:
+        data = json.loads((CACHE_DIR / f"{key}.json").read_text(encoding="utf-8"))
+        return GenreResult(genre=data["genre"], confidence=float(data["confidence"]))
+    except (OSError, ValueError, KeyError, TypeError):
+        return None  # missing, damaged, or a genre no longer in contracts/genres.py: ask again
+
+
+def save_cached_genre(key: str, result: GenreResult) -> None:
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    tmp = CACHE_DIR / f"{key}.tmp"
+    tmp.write_text(json.dumps({"genre": result.genre, "confidence": result.confidence}), encoding="utf-8")
+    os.replace(tmp, CACHE_DIR / f"{key}.json")
+
+
 def fallback(reason: str) -> GenreResult:
     print(f"WARNING   genre classifier failed, using '{UNKNOWN_GENRE}': {reason}", file=sys.stderr)
     return GenreResult(genre=UNKNOWN_GENRE, confidence=0.0)
@@ -116,7 +142,14 @@ def classify_genre(segments: List[Segment], duration: float, settings: GenreSett
     """One LLM call per video. Never raises: any failure gives "unknown" with a warning."""
     if not segments:
         return fallback("no transcript or screen description to classify (no API call made)")
+    prompt = build_prompt(segments, duration, settings=settings)
+    key = genre_cache_key(prompt, settings)
+    cached = load_cached_genre(key)
+    if cached is not None:
+        return cached
     try:
-        return parse_response(call_llm(build_prompt(segments, duration, settings=settings), settings, client))
+        result = parse_response(call_llm(prompt, settings, client))
     except (OpenRouterError, ValueError) as e:
-        return fallback(str(e).splitlines()[0])
+        return fallback(str(e).splitlines()[0])  # failures are not cached
+    save_cached_genre(key, result)
+    return result

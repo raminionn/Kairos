@@ -66,3 +66,35 @@ def test_no_segments_makes_no_call(capsys):
 def test_bad_reply_is_not_asked_again():
     classify_genre(SEGMENTS, 140.0, client=client("not json"))
     assert usage().calls == 1
+
+
+GAMING = '{"genre": "gaming", "confidence": 0.95}'
+
+
+def test_second_call_uses_the_cache():
+    first = classify_genre(SEGMENTS, 140.0, client=client(GAMING))
+    second = classify_genre(SEGMENTS, 140.0, client=client(status=500))  # would fail if it called the API
+    assert first == second == GenreResult("gaming", 0.95)
+    assert usage().calls == 1
+
+
+def test_other_content_or_model_is_not_reused():
+    classify_genre(SEGMENTS, 140.0, client=client(GAMING))
+    other = [Segment(start=0.0, end=10.0, text="Today we cook pasta.")]
+    classify_genre(other, 140.0, client=client('{"genre": "cooking", "confidence": 0.9}'))
+    classify_genre(SEGMENTS, 140.0, GenreSettings(model="other/model"), client(GAMING))
+    assert usage().calls == 3
+
+
+def test_fallback_is_not_cached():
+    assert classify_genre(SEGMENTS, 140.0, client=client(status=402)).genre == "unknown"
+    assert classify_genre(SEGMENTS, 140.0, client=client(GAMING)).genre == "gaming"
+
+
+def test_damaged_or_outdated_cache_is_asked_again(monkeypatch):
+    from understanding import genre
+    classify_genre(SEGMENTS, 140.0, client=client(GAMING))
+    for path in genre.CACHE_DIR.glob("*.json"):
+        path.write_text('{"genre": "removed-genre", "confidence": 0.9}')
+    assert classify_genre(SEGMENTS, 140.0, client=client(GAMING)).genre == "gaming"
+    assert usage().calls == 2
