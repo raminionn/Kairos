@@ -19,8 +19,8 @@ def require_tools() -> None:
         )
 
 
-def run(cmd: list[str]) -> subprocess.CompletedProcess:
-    proc = subprocess.run(cmd, capture_output=True, text=True)
+def run(cmd: list[str], cwd: str | None = None) -> subprocess.CompletedProcess:
+    proc = subprocess.run(cmd, capture_output=True, text=True, cwd=cwd)
     if proc.returncode != 0:
         tail = "\n".join(proc.stderr.strip().splitlines()[-6:])
         raise FFmpegError(f"{cmd[0]} failed (exit {proc.returncode}):\n{tail}")
