@@ -1,7 +1,7 @@
-"""Product photo stage: request.json + uploads -> variants/v1..v3.png + result.json.
+"""Product photo stage: request.json + uploads -> variants/v1..vN.png + result.json.
 
-Three fixed AI shots per category, made in parallel. The model sees the uploads as references.
-- food, beauty: three ad scenes from the template (the model sees the photo and the cutout)
+Fixed AI shots per category (one per template prompt), made in parallel. The model sees the uploads as references.
+- food, beauty: two ad scenes from the template (the model sees the photo and the cutout)
 - fashion:      front flat lay, back flat lay (or a retail fold without a back photo), close-up
 - mobile, web:  three device mockups (phone or laptop) showing the screenshots
 """

@@ -73,21 +73,21 @@ def job(tmp_path, monkeypatch):
 # ---------------------------------------------------------------- product
 
 
-def test_food_three_ai_scenes_no_checks(job):
+def test_food_two_ai_scenes_no_checks(job):
     res = job["go"]()
-    assert [v.id for v in res.variants] == ["v1", "v2", "v3"]
+    assert [v.id for v in res.variants] == ["v1", "v2"]
     assert all(v.passed and v.attempts == 1 and (job["dir"] / v.path).exists() for v in res.variants)
     calls = job["calls"]["generate"]
-    assert [c["key"] for c in calls] == ["v1-a0", "v2-a0", "v3-a0"]
-    assert len({c["prompt"] for c in calls}) == 3  # three different scenes
+    assert [c["key"] for c in calls] == ["v1-a0", "v2-a0"]
+    assert len({c["prompt"] for c in calls}) == 2  # two different scenes
     assert all(len(c["images"]) == 2 for c in calls)  # upload + cutout
     assert all("label text and logo" in c["prompt"] for c in calls)
 
 
-def test_three_shots_run_at_the_same_time(job, monkeypatch):
+def test_shots_run_at_the_same_time(job, monkeypatch):
     import threading
 
-    barrier = threading.Barrier(3, timeout=5)  # breaks if the shots run one after the other
+    barrier = threading.Barrier(2, timeout=5)  # breaks if the shots run one after the other
     real = generate.generate_image
 
     def waits(*a, **k):
