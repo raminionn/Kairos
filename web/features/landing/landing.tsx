@@ -3,13 +3,10 @@
 import { useEffect, useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { SHOWCASE } from "./showcase";
-import { BeforeAfterToggle, Cta, Faq, Features, Footer, Hero, HowItWorks, Intro, Marquee, Nav, Results, Stats } from "./sections";
+import { BeforeAfterToggle, Cta, Faq, Features, Footer, Hero, HowItWorks, Intro, Mockups, Nav, Results, Stats } from "./sections";
 import "./landing.css";
 
 gsap.registerPlugin(ScrollTrigger);
-
-const pad = (n: number) => String(n).padStart(2, "0");
 
 /** Wrap each word of a heading in a mask so it can slide up. Runs once per element. */
 function splitWords(el: HTMLElement) {
@@ -60,97 +57,11 @@ export function Landing() {
       lastY = y;
     }, { passive: true });
 
-    // ---- Before/after toggle (works without motion too). -------------------
+    // ---- Before/after toggle: flips by itself as you scroll past it. ------
     const tg = $(".tg");
-    const knob = $<HTMLButtonElement>(".tg-knob");
-    const setTg = (s: "before" | "after") => {
-      if (!tg) return;
-      tg.dataset.state = s;
-      knob?.setAttribute("aria-pressed", String(s === "after"));
+    const setTg = (st: "before" | "after") => {
+      if (tg && tg.dataset.state !== st) tg.dataset.state = st;
     };
-    if (knob) on(knob, "click", () => setTg(tg?.dataset.state === "after" ? "before" : "after"));
-    $$<HTMLButtonElement>(".tg-lbl").forEach((b) => on(b, "click", () => setTg(b.dataset.to as "before" | "after")));
-
-    // ---- Real results slider. -----------------------------------------------
-    const ba = $(".ba");
-    const handle = $(".ba-handle");
-    let pos = 50;
-    let userTouched = false;
-    const setPos = (p: number) => {
-      pos = Math.max(0, Math.min(100, p));
-      ba?.style.setProperty("--pos", `${pos}%`);
-      handle?.setAttribute("aria-valuenow", String(Math.round(pos)));
-    };
-    let cur = 0;
-    const show = (i: number) => {
-      const p = SHOWCASE[i];
-      if (!p || !ba) return;
-      cur = i;
-      const before = $<HTMLImageElement>(".ba-before");
-      const after = $<HTMLImageElement>(".ba-after img");
-      gsap.fromTo([before, after], { opacity: 0.2, scale: 1.04 }, { opacity: 1, scale: 1, duration: 0.7, ease: "power3.out" });
-      if (before) { before.src = p.before; before.alt = `Before: ${p.title}`; }
-      if (after) { after.src = p.after; after.alt = `After: ${p.title}`; }
-      const set = (s: string, v: string) => { const n = $(s); if (n) n.textContent = v; };
-      set(".ba-module", p.module);
-      set(".ba-title", p.title);
-      set(".ba-note", p.note);
-      set(".ba-count b", pad(i + 1));
-      gsap.fromTo(".ba-side > *:not(.ba-thumbs)", { y: 14, opacity: 0 }, { y: 0, opacity: 1, stagger: 0.05, duration: 0.5, ease: "power3.out" });
-      $$(".ba-thumb").forEach((t, k) => t.classList.toggle("on", k === i));
-      sweep();
-    };
-    let sweepTween: gsap.core.Tween | null = null;
-    const sweep = () => {
-      sweepTween?.kill();
-      if (userTouched || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-      const o = { p: 88 };
-      setPos(88);
-      sweepTween = gsap.to(o, { p: 12, duration: 1.6, ease: "power2.inOut", yoyo: true, repeat: 1, delay: 0.3, onUpdate: () => setPos(o.p), onComplete: () => { gsap.to(o, { p: 50, duration: 0.8, ease: "power2.out", onUpdate: () => setPos(o.p) }); } });
-    };
-    if (ba) {
-      let dragging = false;
-      const fromEvent = (e: PointerEvent) => {
-        const r = ba.getBoundingClientRect();
-        setPos(((e.clientX - r.left) / r.width) * 100);
-      };
-      on(ba, "pointerdown", (e: PointerEvent) => {
-        dragging = true;
-        userTouched = true;
-        sweepTween?.kill();
-        ba.classList.add("drag");
-        ba.setPointerCapture(e.pointerId);
-        fromEvent(e);
-      });
-      on(ba, "pointermove", (e: PointerEvent) => dragging && fromEvent(e));
-      const end = () => { dragging = false; ba.classList.remove("drag"); };
-      on(ba, "pointerup", end);
-      on(ba, "pointercancel", end);
-    }
-    if (handle) on(handle, "keydown", (e: KeyboardEvent) => {
-      const step = e.shiftKey ? 10 : 4;
-      if (e.key === "ArrowLeft") setPos(pos - step);
-      else if (e.key === "ArrowRight") setPos(pos + step);
-      else if (e.key === "Home") setPos(0);
-      else if (e.key === "End") setPos(100);
-      else return;
-      e.preventDefault();
-      userTouched = true;
-      sweepTween?.kill();
-    });
-
-    // Autoplay through pairs with a progress bar on the active thumb.
-    let auto: gsap.core.Tween | null = null;
-    const runAuto = () => {
-      auto?.kill();
-      if (SHOWCASE.length < 2) return;
-      const bar = $$(".ba-thumb i")[cur];
-      $$(".ba-thumb i").forEach((b) => gsap.set(b, { scaleX: 0 }));
-      auto = gsap.fromTo(bar, { scaleX: 0 }, { scaleX: 1, duration: 7, ease: "none", onComplete: () => { show((cur + 1) % SHOWCASE.length); runAuto(); } });
-    };
-    $$<HTMLButtonElement>(".ba-thumb").forEach((t) =>
-      on(t, "click", () => { show(Number(t.dataset.i)); runAuto(); }),
-    );
 
     // ---- How it works stepper. ---------------------------------------------
     const items = $$(".how-item");
@@ -236,20 +147,50 @@ export function Landing() {
         gsap.from(n, { y: 26, opacity: 0, duration: 0.9, ease: "power3.out", scrollTrigger: { trigger: n, start: "top 88%" } }),
       );
 
-      // Toggle card rises in, then flips to "after" once on first view.
-      gsap.from(".tg", { y: 80, opacity: 0, scale: 0.96, duration: 1.2, ease: "power4.out", scrollTrigger: { trigger: ".tg", start: "top 80%", onEnter: () => gsap.delayedCall(1.6, () => setTg("after")), once: true } });
+      // Toggle: pin briefly and flip to "after" halfway through.
+      gsap.from(".tg", { y: 80, opacity: 0, scale: 0.96, duration: 1.2, ease: "power4.out", scrollTrigger: { trigger: ".tg", start: "top 85%" } });
+      ScrollTrigger.create({ trigger: ".toggle-sec", start: "top top", end: "+=70%", pin: true, onUpdate: (st) => setTg(st.progress > 0.45 ? "after" : "before") });
 
-      // Results section: grows from the sides.
-      gsap.from(".results", { clipPath: "inset(6% 4% 6% 4% round 48px)", ease: "none", scrollTrigger: { trigger: ".results", start: "top bottom", end: "top 25%", scrub: true } });
-      gsap.from(".ba", { y: 70, opacity: 0, duration: 1.1, ease: "power4.out", scrollTrigger: { trigger: ".ba-stage", start: "top 80%", onEnter: () => { sweep(); runAuto(); }, once: true } });
-      gsap.from(".ba-side", { x: 60, opacity: 0, duration: 1.1, ease: "power4.out", scrollTrigger: { trigger: ".ba-stage", start: "top 80%" } });
+      // Real results: pin, then each product wipes from before to after.
+      const slides = $$(".rs-slide");
+      const texts = $$(".rs-text");
+      const dots = $$(".rs-dots b");
+      if (slides.length) {
+        gsap.set(slides, { "--pos": "100%" });
+        gsap.set(slides.slice(1), { autoAlpha: 0 });
+        gsap.set(texts.slice(1), { autoAlpha: 0, y: 30 });
+        gsap.set(dots, { scaleX: 0 });
+        const tl = gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: { trigger: ".rs", start: "center center", end: `+=${slides.length * 110}%`, pin: ".results", pinSpacing: true, scrub: 0.6 } });
+        slides.forEach((sl, k) => {
+          tl.to(sl, { "--pos": "0%", duration: 1, ease: "power1.inOut" }, k === 0 ? 0.15 : ">");
+          tl.to(dots[k], { scaleX: 1, duration: 1 }, "<");
+          tl.to({}, { duration: 0.35 });
+          if (k < slides.length - 1) {
+            tl.to(sl, { autoAlpha: 0, scale: 0.96, duration: 0.4 });
+            tl.fromTo(slides[k + 1], { autoAlpha: 0, scale: 1.04 }, { autoAlpha: 1, scale: 1, duration: 0.4 }, "<");
+            tl.to(texts[k], { autoAlpha: 0, y: -30, duration: 0.3 }, "<");
+            tl.to(texts[k + 1], { autoAlpha: 1, y: 0, duration: 0.3 }, ">-0.05");
+          }
+        });
+      }
 
-      gsap.from(".mock", { y: 80, opacity: 0, stagger: 0.12, duration: 1.1, ease: "power4.out", scrollTrigger: { trigger: ".mocks", start: "top 85%" } });
-      gsap.from(".mock-head > *", { y: 30, opacity: 0, stagger: 0.08, duration: 0.9, ease: "power3.out", scrollTrigger: { trigger: ".mock-head", start: "top 88%" } });
+      // Mockups: frame grows in, then the website wipes up over the app.
+      const mks = $$(".mk-slide");
+      if (mks.length > 1) {
+        gsap.set(mks.slice(1), { clipPath: "inset(100% 0% 0% 0%)" });
+        const ml = gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: { trigger: ".mocks", start: "top top", end: `+=${(mks.length - 1) * 120 + 40}%`, pin: true, scrub: 0.6 } });
+        ml.to({}, { duration: 0.3 });
+        mks.slice(1).forEach((m, k) => {
+          ml.to(m, { clipPath: "inset(0% 0% 0% 0%)", duration: 1, ease: "power2.inOut" });
+          ml.fromTo(m.querySelector("img"), { scale: 1.2 }, { scale: 1, duration: 1, ease: "power2.out" }, "<");
+          ml.to(mks[k].querySelector("img"), { scale: 0.92, opacity: 0.4, duration: 1 }, "<");
+          ml.to({}, { duration: 0.3 });
+        });
+      }
+      gsap.fromTo(".mk-frame", { scale: 0.86, borderRadius: 60 }, { scale: 1, borderRadius: 28, ease: "none", scrollTrigger: { trigger: ".mocks", start: "top 90%", end: "top top", scrub: true } });
 
       // Bento: staggered rise.
       gsap.from(".reveal-card", { y: 90, opacity: 0, stagger: 0.09, duration: 1.1, ease: "power4.out", scrollTrigger: { trigger: ".bento", start: "top 82%" } });
-      gsap.from(".bar-row i", { scaleX: 0, stagger: 0.08, duration: 1.2, ease: "power3.out", scrollTrigger: { trigger: ".c-score", start: "top 80%" } });
 
       // How it works: start the stepper once visible.
       gsap.from(".how-vis", { y: 80, opacity: 0, scale: 0.94, duration: 1.2, ease: "power4.out", scrollTrigger: { trigger: ".how", start: "top 75%", onEnter: () => goStep(0), once: true } });
@@ -269,15 +210,15 @@ export function Landing() {
       gsap.from(".foot-card > *", { y: 40, opacity: 0, stagger: 0.08, duration: 0.9, ease: "power3.out", scrollTrigger: { trigger: ".foot", start: "top 90%" } });
     });
     mm.add("(prefers-reduced-motion: reduce)", () => {
+      setTg("after");
+      $$(".rs, .mk-frame").forEach((n) => n.classList.add("static"));
       goStep(0, false);
       $$(".count").forEach((c) => { c.textContent = c.dataset.to ?? ""; });
     });
 
     return () => {
       off.forEach((f) => f());
-      auto?.kill();
       stepTween?.kill();
-      sweepTween?.kill();
       mm.revert();
     };
   }, []);
@@ -289,9 +230,9 @@ export function Landing() {
       <Nav />
       <main>
         <Hero />
-        <Marquee />
         <BeforeAfterToggle />
         <Results />
+        <Mockups />
         <Features />
         <HowItWorks />
         <Stats />

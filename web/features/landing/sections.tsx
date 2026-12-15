@@ -11,7 +11,6 @@ import {
   Mic,
   Plus,
   ScanEye,
-  ShieldCheck,
   Upload,
   Waves,
   X,
@@ -166,34 +165,17 @@ export function Hero() {
   );
 }
 
-export function Marquee() {
-  const items = ["Podcasts", "Lectures", "Interviews", "Vlogs", "Gaming", "Ecommerce", "Beauty", "Fashion", "Food", "LinkedIn creators", "Startups", "Coaches"];
-  const row = (k: string) =>
-    items.map((t) => (
-      <span key={k + t} className="mq-item">
-        <Image src="/brand/kairos-mark-charcoal.png" alt="" width={422} height={480} />
-        {t}
-      </span>
-    ));
-  return (
-    <section className="mq" aria-label="Who Kairos is for">
-      <p className="mq-cap"><Badge>Made for creators, brands and teams</Badge></p>
-      <div className="mq-track"><div className="mq-row">{row("a")}{row("b")}</div></div>
-    </section>
-  );
-}
-
 export function BeforeAfterToggle() {
   return (
     <section className="toggle-sec" id="before-after">
       <h2 className="h2 split">Better content starts<br />with the right moment</h2>
       <div className="tg" data-state="before">
         <div className="tg-head">
-          <button type="button" className="tg-lbl tg-lbl-b" data-to="before">Before Kairos</button>
-          <button type="button" className="tg-knob" aria-label="Switch between before and after Kairos" aria-pressed="false">
+          <span className="tg-lbl tg-lbl-b">Before Kairos</span>
+          <span className="tg-knob" aria-hidden="true">
             <span className="tg-track"><span className="tg-thumb"><Image src="/brand/kairos-mark-lime.png" alt="" width={422} height={480} /></span></span>
-          </button>
-          <button type="button" className="tg-lbl tg-lbl-a" data-to="after">After Kairos</button>
+          </span>
+          <span className="tg-lbl tg-lbl-a">After Kairos</span>
         </div>
         <div className="tg-card">
           <div className="tg-pane tg-before">
@@ -203,7 +185,6 @@ export function BeforeAfterToggle() {
                 <li><X size={16} strokeWidth={3} /> Hours scrubbing a timeline to find one good moment</li>
                 <li><X size={16} strokeWidth={3} /> A studio booking for every new product photo</li>
                 <li><X size={16} strokeWidth={3} /> Rewriting the same idea for every platform</li>
-                <li><X size={16} strokeWidth={3} /> No idea which clip will actually work</li>
               </ul>
             </div>
             <div className="tg-stats">
@@ -218,7 +199,6 @@ export function BeforeAfterToggle() {
                 <li><Check size={16} strokeWidth={3} /> Ranked clips, each with the reason it was picked</li>
                 <li><Check size={16} strokeWidth={3} /> Three ad-ready shots from one phone photo</li>
                 <li><Check size={16} strokeWidth={3} /> A LinkedIn carousel from a video or your notes</li>
-                <li><Check size={16} strokeWidth={3} /> Your product and your face stay exactly as they are</li>
               </ul>
             </div>
             <div className="tg-stats">
@@ -232,61 +212,60 @@ export function BeforeAfterToggle() {
   );
 }
 
+/** Scroll-driven: each product wipes from its before photo to the Kairos result. */
 export function Results() {
   if (SHOWCASE.length === 0) return null;
-  const first = SHOWCASE[0];
   return (
     <section className="results" id="results">
       <div className="sec-head center">
         <Badge>Real results</Badge>
         <h2 className="h2 split">Before Kairos.<br />After Kairos.</h2>
-        <p className="lead">
-          Real photos people gave Kairos, and the images it made from them. Drag the handle to compare.
-        </p>
+        <p className="lead">Real photos people gave Kairos, and what it made from them. Keep scrolling.</p>
       </div>
-      <div className="ba-stage">
-        <div className="ba" style={{ "--pos": "50%" } as React.CSSProperties}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className="ba-img ba-before" src={first.before} alt={`Before: ${first.title}`} draggable={false} />
-          <div className="ba-after">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className="ba-img" src={first.after} alt={`After: ${first.title}`} draggable={false} />
-          </div>
-          <span className="ba-tag t-before">Before</span>
-          <span className="ba-tag t-after">After</span>
-          <div className="ba-line">
-            <div className="ba-handle" role="slider" tabIndex={0} aria-label="Compare before and after" aria-valuemin={0} aria-valuemax={100} aria-valuenow={50}>
-              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 6-6 6 6 6M15 6l6 6-6 6" /></svg>
-            </div>
-          </div>
-        </div>
-        <aside className="ba-side">
-          <small className="ba-module">{first.module}</small>
-          <h3 className="ba-title">{first.title}</h3>
-          <p className="ba-note">{first.note}</p>
-          <div className="ba-count"><b>01</b><span>/ {pad(SHOWCASE.length)}</span></div>
-          <div className="ba-thumbs">
-            {SHOWCASE.map((p, i) => (
-              <button key={p.after + i} type="button" className={`ba-thumb${i === 0 ? " on" : ""}`} data-i={i} aria-label={`Show ${p.title}`}>
+      <div className="rs">
+        <div className="rs-frame">
+          {SHOWCASE.map((p, i) => (
+            <div key={p.after} className="rs-slide" data-i={i}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={p.before} alt={`Before: ${p.title}`} />
+              <div className="rs-after">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={p.after} alt="" loading="lazy" />
-                <span>{pad(i + 1)}</span>
-                <i />
-              </button>
-            ))}
-          </div>
-        </aside>
-      </div>
-      <div className="mock-head">
-        <h3>Screens become mockups too</h3>
-        <p>Drop in app or website screenshots and get device mockups ready for a launch post.</p>
-      </div>
-      <div className="mocks">
-        {MOCKUPS.map((m) => (
-          <figure key={m.src} className="mock">
-            <div className="mock-img">
-              <Image src={m.src} alt={m.title} width={1264} height={848} />
+                <img src={p.after} alt={`After: ${p.title}`} />
+              </div>
+              <i className="rs-line" />
             </div>
+          ))}
+          <span className="rs-tag t-before">Before</span>
+          <span className="rs-tag t-after">After</span>
+        </div>
+        <div className="rs-copy">
+          {SHOWCASE.map((p, i) => (
+            <div key={p.after} className="rs-text" data-i={i}>
+              <small>{pad(i + 1)} / {pad(SHOWCASE.length)}</small>
+              <h3>{p.title}</h3>
+              <p>{p.note}</p>
+            </div>
+          ))}
+          <div className="rs-dots" aria-hidden="true">{SHOWCASE.map((p) => <i key={p.after}><b /></i>)}</div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** Scroll-driven: the app mockup, then the website mockup wipes in over it. */
+export function Mockups() {
+  return (
+    <section className="mocks" id="mockups">
+      <div className="sec-head center">
+        <Badge>Mockups</Badge>
+        <h2 className="h2 split">Screens become<br />launch visuals</h2>
+        <p className="lead">Drop in app or website screenshots. Kairos puts them on real devices in a styled scene.</p>
+      </div>
+      <div className="mk-frame">
+        {MOCKUPS.map((m, i) => (
+          <figure key={m.src} className="mk-slide" data-i={i}>
+            <Image src={m.src} alt={m.title} width={1264} height={848} />
             <figcaption><b>{m.title}</b><span>{m.note}</span></figcaption>
           </figure>
         ))}
@@ -304,7 +283,7 @@ export function Features() {
           <h2 className="h2 left split">Everything you need<br />to create with confidence</h2>
         </div>
         <div className="sec-aside">
-          <p>Three tools that share one upload, one style and one honest score for every result.</p>
+          <p>Three tools that share one upload and explain every result.</p>
           <PillLink href="/video" tone="dark">Start creating</PillLink>
         </div>
       </div>
@@ -332,25 +311,6 @@ export function Features() {
           <div className="swipe" aria-hidden="true"><span>SWIPE</span><ArrowRight size={44} strokeWidth={2.6} /></div>
           <p>Notes, a topic or a finished video, turned into slides.</p>
         </Link>
-        <div className="card c-score reveal-card">
-          <div>
-            <h3>Every score, explained</h3>
-            <p>A model scores each moment. Code adds it up and ranks it, so the order is always the same.</p>
-          </div>
-          <div className="bars" aria-hidden="true">
-            {[["Hook", 88], ["Self-contained", 74], ["Emotional peak", 62], ["Pacing", 55], ["Genre fit", 40]].map(([k, v]) => (
-              <div key={k} className="bar-row"><span>{k}</span><div><i style={{ "--w": `${v}%` } as React.CSSProperties} /></div><b>{v}</b></div>
-            ))}
-          </div>
-        </div>
-        <div className="card c-safe reveal-card">
-          <h3>Safe by design</h3>
-          <ul>
-            <li><ShieldCheck size={18} /> Your product is checked against the original</li>
-            <li><ShieldCheck size={18} /> Slide text is set by code, never by an image model</li>
-            <li><ShieldCheck size={18} /> Files stay inside your job folder</li>
-          </ul>
-        </div>
       </div>
     </section>
   );
@@ -418,7 +378,6 @@ export function Stats() {
         <div className="st st-light"><small>Automated tests passed</small><b><span className="count" data-to="281">0</span>/281</b><p>Every requirement marked done has a test.</p></div>
         <div className="st st-dark"><small>12 minute video to ranked clips</small><b>4m <span className="count" data-to="6">0</span>s</b><p>Target was 10 minutes.</p></div>
         <div className="st st-blue"><small>Studio shots from one photo</small><b><span className="count" data-to="3">0</span>×</b><p>Made at the same time, in parallel.</p></div>
-        <div className="st st-lime"><small>Vertical clips, ready to post</small><b>1080×1920</b><p>Centre-cropped, with a thumbnail.</p></div>
       </div>
     </section>
   );
