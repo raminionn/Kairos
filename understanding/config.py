@@ -35,10 +35,10 @@ ROUTER = RouterThresholds()
 
 @dataclass(frozen=True)
 class VisionSettings:
-    """Placeholders for the vision path (not built yet)."""
+    """Settings for the vision path."""
 
     frame_interval_s: float = 5.0  # one frame every N seconds
-    max_frames: int = 120  # caps the number of VLM calls per video
+    max_frames: int = 120  # caps the number of VLM calls per video; KAIROS_VISION_MAX_FRAMES overrides it
     max_width: int = 768  # frames are scaled down to this width before sending
     model: str = "google/gemini-2.5-flash-lite"  # OpenRouter vision model, about $0.015 per 10 min video
 
@@ -51,7 +51,17 @@ class GenreSettings:
     max_prompt_chars: int = 4000  # how much transcript/visual text goes into the prompt
 
 
-VISION = VisionSettings()
+def vision_settings_from_env() -> VisionSettings:
+    """Defaults above; KAIROS_VISION_MAX_FRAMES (in .env or the shell) lowers or raises the frame cap."""
+    raw = (os.getenv("KAIROS_VISION_MAX_FRAMES") or "").strip()
+    if not raw:
+        return VisionSettings()
+    if not raw.isdigit() or int(raw) < 1:
+        raise ValueError(f"KAIROS_VISION_MAX_FRAMES must be a whole number of 1 or more, got {raw!r}")
+    return VisionSettings(max_frames=int(raw))
+
+
+VISION = vision_settings_from_env()
 GENRE = GenreSettings()
 
 # The real vision and genre calls will read the key from this .env variable. Nothing reads it yet.
