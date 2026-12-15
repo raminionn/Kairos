@@ -2,32 +2,35 @@
 
     python -m understanding.run data/videos/x.mp4 [--id my_id] [--out some/folder]
 
-Runs ingest, ASR, the router, the vision path (vision/both routes), the genre classifier and
-shot detection,
-then writes data/work/<video_id>/understanding.json. While the vision path or the genre
-classifier is still a stub, a STUB line is printed for it.
+Runs ingest, ASR, the router, the vision path (vision/both routes), the genre classifier,
+shot detection and face detection, then writes data/work/<video_id>/understanding.json with
+media.json and faces.json next to it.
 
 If the vision path fails: on the both route the run continues with the transcript only and
 prints a warning; on the vision route it stops with exit code 1 and writes no understanding.json.
-If shot detection fails, shots is empty and a warning is printed.
+If shot detection fails, shots is empty and a warning is printed. The same goes for faces:
+if face detection fails (or OpenCV is not installed), faces.json has no samples and a warning is printed.
 """
 
 import argparse
 import subprocess
 import sys
+import time
 from pathlib import Path
 from typing import List, Optional
 
 from contracts import MediaInfo, Segment, Shot, Understanding, Word, save_json
+from contracts.faces import Faces
 from understanding.asr import ASRResult, transcribe
-from understanding.config import GENRE, REPO_ROOT, VISION, WORK_DIR
+from understanding.config import FACES, GENRE, REPO_ROOT, VISION, WORK_DIR
 from understanding.genre import GenreResult, classify_genre
 from understanding.genre import estimate_cost as estimate_genre_cost
 from understanding.ingest import ingest
 from understanding.openrouter import reset_usage, usage
 from understanding.router import RouteDecision, choose_route, words_per_minute
 from understanding.shots import detect_shots
-from understanding.vision import VisionError, VisionResult, describe_video, estimate_cost, merge_segments
+from understanding.vision import (VisionError, VisionResult, describe_video, error_text, estimate_cost,
+                                 merge_segments)
 
 
 class RunError(Exception):
@@ -106,10 +109,11 @@ def run_vision(media: MediaInfo, route: str) -> Optional[VisionResult]:
         return None
     try:
         return describe_video(media)
-    except VisionError as e:
+    except Exception as e:  # any vision failure, not only API errors (issue #21)
+        reason = error_text(e)
         if route == "vision":
-            raise RunError(f"the vision route needs frame descriptions, but the vision path failed: {e}") from e
-        print(f"WARNING   vision path failed, continuing with the transcript only: {e}", file=sys.stderr)
+            raise RunError(f"the vision route needs frame descriptions, but the vision path failed: {reason}") from e
+        print(f"WARNING   vision path failed, continuing with the transcript only: {reason}", file=sys.stderr)
         return None
 
 
@@ -119,6 +123,22 @@ def run_shots(media: MediaInfo) -> List[Shot]:
     except (subprocess.CalledProcessError, RuntimeError, OSError) as e:
         print(f"WARNING   shot detection failed, shots is empty: {e}", file=sys.stderr)
         return []
+
+
+def no_faces(media: MediaInfo) -> Faces:
+    width, height = (media.height, media.width) if media.rotation in (90, 270) else (media.width, media.height)
+    return Faces(video_id=media.video_id, duration=media.duration, width=width, height=height,
+                 sample_rate=FACES.sample_rate, samples=[])
+
+
+def run_faces(media: MediaInfo) -> Faces:
+    """Face boxes for faces.json. OpenCV is imported here, so a missing install only loses faces."""
+    try:
+        from understanding.faces import detect_faces
+        return detect_faces(media)
+    except Exception as e:
+        print(f"WARNING   face detection failed, faces.json has no samples: {error_text(e)}", file=sys.stderr)
+        return no_faces(media)
 
 
 def print_usage() -> None:
@@ -137,15 +157,21 @@ def run(video: Path, video_id: Optional[str] = None, out_dir: Optional[Path] = N
         print_dry_run(media, decision)
         return None
     out_path = Path(out_dir or WORK_DIR / media.video_id) / "understanding.json"
-    out_path.unlink(missing_ok=True)  # a failed run must not leave the last run's file behind
+    faces_path = out_path.with_name("faces.json")
+    for old in (out_path, faces_path):
+        old.unlink(missing_ok=True)  # a failed run must not leave the last run's files behind
     vision = run_vision(media, decision.route)
     segments = segments_for_route(decision.route, asr, vision)
     genre = classify_genre(segments, media.duration)
     shots = run_shots(media)
+    started = time.perf_counter()
+    faces = run_faces(media)
+    faces_seconds = time.perf_counter() - started
     understanding = build_understanding(media, asr, decision, segments, genre, shots)
 
     save_json(understanding, out_path)
     save_json(media, out_path.with_name("media.json"))  # decision and render look for it next to understanding.json
+    save_json(faces, faces_path)  # render reads it for the vertical crop
 
     print(f"video_id  {media.video_id}")
     print(f"route     {decision.route} ({decision.reason})")
@@ -153,6 +179,8 @@ def run(video: Path, video_id: Optional[str] = None, out_dir: Optional[Path] = N
     print(f"content   {len(understanding.words)} words, {len(understanding.segments)} segments,"
           f" {len(understanding.shots)} shots")
     print(f"genre     {genre.genre} ({genre.confidence:.2f})")
+    with_face = sum(1 for s in faces.samples if s.faces)
+    print(f"faces     {len(faces.samples)} samples, {with_face} with a face ({faces_seconds:.1f} s)")
     for note in stub_notes(decision.route, vision, genre):
         print(f"STUB      {note}")
     print(f"wrote     {display_path(out_path)}")
