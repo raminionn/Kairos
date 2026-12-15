@@ -7,6 +7,7 @@ import { extname, join, resolve } from "node:path";
 import type { Category, Job, JobKind, Output } from "@/lib/api-types";
 import { createJob, setLocalHooks } from "@/mock/store";
 import { pointRows, productExtras } from "@/mock/validate";
+import { apiJobOutputs, apiJobState } from "./api-bridge";
 import { carouselBrief, clipOutputs, runStatus, safeJobFile, understandingMeta } from "./local";
 
 export const LOCAL = process.env.KAIROS_LOCAL === "1";
@@ -24,6 +25,7 @@ const readJson = (path: string | null) => (path && existsSync(path) ? JSON.parse
 
 setLocalHooks({
   state(job) {
+    if (job.input?.api) return apiJobState(job);
     const run = runs.get(job.id);
     if (!run) return undefined;
     const { status, error } = runStatus({
@@ -33,6 +35,7 @@ setLocalHooks({
     return { status, error, stage: status === "running" ? (run.stage ?? STAGE[run.kind]) : null, progress: status === "running" ? 50 : status === "done" ? 100 : 0 };
   },
   outputs(job): Output[] {
+    if (job.input?.api) return apiJobOutputs(job);
     const run = runs.get(job.id);
     if (!run) return [];
     if (run.kind === "video") {
