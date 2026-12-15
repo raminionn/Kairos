@@ -8,7 +8,7 @@ import base64
 import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import List, Optional
+from typing import List, Optional, Tuple
 
 import httpx
 
@@ -102,6 +102,14 @@ def frames_to_segments(frames: List[Frame], descriptions: List[str], duration: f
         for f, end, d in zip(frames, ends, descriptions)
         if end > f.time
     ]
+
+
+def estimate_cost(duration: float, settings: VisionSettings = VISION) -> Tuple[int, float]:
+    """Number of frames the vision path would send, and the estimated dollars, without any API call."""
+    frames = len(frame_times(duration, settings.frame_interval_s, settings.max_frames))
+    dollars = frames * (settings.est_tokens_in_per_frame * settings.price_in_per_mtok
+                        + settings.est_tokens_out_per_frame * settings.price_out_per_mtok) / 1_000_000
+    return frames, dollars
 
 
 def describe_video(media: MediaInfo, settings: VisionSettings = VISION) -> VisionResult:

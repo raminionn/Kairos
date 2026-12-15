@@ -66,3 +66,11 @@ def test_sample_frames(tmp_path, monkeypatch, rotation, expected):
     assert [f.time for f in frames] == [0.0, 1.0, 2.0]
     assert all(f.path.is_file() for f in frames)
     assert image_size(frames[0].path) == expected  # scaled to 768 wide; portrait stays upright
+
+
+def test_estimate_cost():
+    settings = VisionSettings(max_frames=120, price_in_per_mtok=0.10, price_out_per_mtok=0.40,
+                              est_tokens_in_per_frame=1000, est_tokens_out_per_frame=50)
+    frames, dollars = vision.estimate_cost(600.0, settings)  # 10 min video
+    assert frames == 120 and dollars == pytest.approx(0.0144)
+    assert vision.estimate_cost(600.0, replace(settings, max_frames=5)) == (5, pytest.approx(0.0006))
