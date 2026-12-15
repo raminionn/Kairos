@@ -56,6 +56,7 @@ def job(tmp_path, monkeypatch):
     monkeypatch.setattr(generate, "generate_image", fake_generate)
     monkeypatch.setattr(gate, "get_mask", fake_mask)
     monkeypatch.setattr(gate, "read_text", lambda img: state["text"].pop(0) if state["text"] else "HONEY")
+    monkeypatch.setattr(gate, "read_print", lambda img, mask: state["text"].pop(0) if state["text"] else "HONEY")
 
     config = load_config()
     config["cache_dir"] = str(tmp_path / "cache")
@@ -139,7 +140,7 @@ def test_fashion_front_back_closeup_with_ai(job):
     assert res.reference_text == "MODERN CULTURE" and res.model
     calls = job["calls"]["generate"]
     refs = [[p.name for p in c["images"]] for c in calls]
-    assert refs == [["photo0.png", "cutout0.png"], ["photo1.png", "cutout1.png"], ["photo1.png", "cutout1.png"]]
+    assert refs == [["cutout0.png"], ["cutout1.png"], ["cutout1.png"]]  # never the cluttered photo
     assert "back of the garment" in calls[1]["prompt"] and "Close-up" in calls[2]["prompt"]
     assert all('The print reads exactly "MODERN CULTURE"' in c["prompt"] for c in calls)
 
