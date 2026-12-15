@@ -1,6 +1,11 @@
+import subprocess
 import sys
+from pathlib import Path
 
-from contracts import MediaInfo, Segment, Word
+import pytest
+
+import understanding.run as run_module
+from contracts import MediaInfo, Segment, Shot, Understanding, Word, load_json
 from understanding.asr import ASRResult
 from understanding.genre import GenreResult
 from understanding.router import RouteDecision
@@ -19,6 +24,13 @@ ASR = ASRResult(
 )
 VISION = VisionResult([Segment(start=0.0, end=10.0, visual="a cat")])
 GENRE = GenreResult("talk", 0.8)
+SHOTS = [Shot(start=0.0, end=4.0), Shot(start=4.0, end=10.0)]
+
+
+@pytest.fixture(autouse=True)
+def fake_shots(monkeypatch):
+    """No FFmpeg in these tests: the fake videos do not exist."""
+    monkeypatch.setattr(run_module, "detect_shots", lambda src, duration: SHOTS)
 
 
 def build(route, vision=None):
@@ -46,6 +58,15 @@ def test_both_route_merges():
     assert [(s.text, s.visual) for s in u.segments] == [("hi", "a cat")]
 
 
+def test_out_folder_gets_media_json_next_to_understanding_json(tmp_path, monkeypatch):
+    monkeypatch.setattr(run_module, "ingest", lambda video, video_id=None: MEDIA)
+    monkeypatch.setattr(run_module, "transcribe", lambda media: ASR)
+    monkeypatch.setattr(run_module, "describe_video", lambda media: VISION)
+    out = run_module.run(Path("unused.mp4"), out_dir=tmp_path)
+    assert load_json(Understanding, out).video_id == "t1"
+    assert load_json(MediaInfo, tmp_path / "media.json") == MEDIA
+
+
 def test_whisper_is_not_loaded_by_these_tests():
     assert "faster_whisper" not in sys.modules
 
@@ -54,3 +75,112 @@ def test_stub_notes_only_for_stubs():
     assert stub_notes("both", VISION, GENRE) == []
     assert len(stub_notes("both", VisionResult(is_stub=True), GenreResult("unknown", 0.0, is_stub=True))) == 2
     assert len(stub_notes("transcript", None, GenreResult("unknown", 0.0, is_stub=True))) == 1
+
+
+def test_dry_run_calls_no_api_and_writes_nothing(tmp_path, monkeypatch, capsys):
+    def no_api(*args, **kwargs):
+        raise AssertionError("dry run must not call the API")
+
+    monkeypatch.setattr(run_module, "ingest", lambda video, video_id=None: MEDIA)
+    monkeypatch.setattr(run_module, "transcribe", lambda media: ASR)
+    monkeypatch.setattr(run_module, "describe_video", no_api)
+    monkeypatch.setattr(run_module, "classify_genre", no_api)
+    assert run_module.run(Path("unused.mp4"), out_dir=tmp_path, dry_run=True) is None
+    assert list(tmp_path.iterdir()) == []
+    out = capsys.readouterr().out
+    assert "DRY RUN" in out and "frames    2" in out
+    assert "vision    est $" in out and "genre     est $" in out and "total     est $" in out
+
+
+def test_run_prints_api_usage_for_this_run_only(tmp_path, monkeypatch, capsys):
+    from understanding import openrouter
+
+    def fake_vision(media):
+        for _ in range(3):
+            openrouter.count_call()
+        return VisionResult(is_stub=True)
+
+    openrouter.count_call()  # left over from an earlier run, must not be counted
+    monkeypatch.setattr(run_module, "ingest", lambda video, video_id=None: MEDIA)
+    monkeypatch.setattr(run_module, "transcribe", lambda media: ASR)
+    monkeypatch.setattr(run_module, "describe_video", fake_vision)
+    run_module.run(Path("unused.mp4"), out_dir=tmp_path)
+    assert "api       3 calls, 0 tokens in, 0 tokens out" in capsys.readouterr().out
+    openrouter.reset_usage()
+
+
+ASR_BOTH = ASRResult(  # 10 words in 10 s = 60 wpm, between the vision and transcript limits
+    duration=10.0, speech_ratio=0.9, asr_confidence=0.9,
+    words=[Word(w=f"w{i}", start=float(i), end=i + 0.5) for i in range(10)],
+    segments=[Segment(start=0.0, end=9.5, text="ten words")],
+)
+
+
+def failing_vision(media):
+    raise run_module.VisionError("OpenRouter error 402: no credits")
+
+
+def fake_stages(monkeypatch, asr):
+    monkeypatch.setattr(run_module, "ingest", lambda video, video_id=None: MEDIA)
+    monkeypatch.setattr(run_module, "transcribe", lambda media: asr)
+    monkeypatch.setattr(run_module, "describe_video", failing_vision)
+
+
+def test_both_route_falls_back_to_transcript_with_a_warning(tmp_path, monkeypatch, capsys):
+    fake_stages(monkeypatch, ASR_BOTH)
+    u = load_json(Understanding, run_module.run(Path("unused.mp4"), out_dir=tmp_path))
+    assert u.route == "both" and [(s.text, s.visual) for s in u.segments] == [("ten words", None)]
+    assert "WARNING   vision path failed" in capsys.readouterr().err
+
+
+def test_vision_route_failure_stops_and_leaves_no_file(tmp_path, monkeypatch):
+    fake_stages(monkeypatch, ASR)
+    (tmp_path / "understanding.json").write_text("{}")  # left over from an earlier run
+    with pytest.raises(run_module.RunError, match="vision route needs frame descriptions"):
+        run_module.run(Path("unused.mp4"), out_dir=tmp_path)
+    assert not (tmp_path / "understanding.json").exists()
+
+
+def test_main_exits_1_with_error_and_usage(tmp_path, monkeypatch, capsys):
+    fake_stages(monkeypatch, ASR)
+    monkeypatch.setattr(sys, "argv", ["understanding.run", "unused.mp4", "--out", str(tmp_path)])
+    with pytest.raises(SystemExit) as e:
+        run_module.main()
+    assert e.value.code == 1
+    out, err = capsys.readouterr()
+    assert "error: the vision route needs frame descriptions" in err and "402" in err
+    assert "api       0 calls" in out
+
+
+def test_dry_run_on_the_transcript_route_still_counts_genre(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(run_module, "ingest", lambda video, video_id=None: MEDIA)
+    monkeypatch.setattr(run_module, "transcribe", lambda media: ASR_BOTH.model_copy(
+        update={"words": [Word(w="w", start=i * 0.05, end=i * 0.05 + 0.04) for i in range(200)]}))
+    run_module.run(Path("unused.mp4"), out_dir=tmp_path, dry_run=True)
+    out = capsys.readouterr().out
+    assert "route     transcript" in out and "frames    0" in out
+    assert "vision    est" not in out and "genre     est $0.0001" in out and "total     est $0.0001" in out
+
+
+def test_shots_are_written_to_understanding_json(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(run_module, "ingest", lambda video, video_id=None: MEDIA)
+    monkeypatch.setattr(run_module, "transcribe", lambda media: ASR)
+    monkeypatch.setattr(run_module, "classify_genre", lambda segments, duration: GENRE)
+    monkeypatch.setattr(run_module, "describe_video", lambda media: VISION)
+    out = run_module.run(Path("unused.mp4"), out_dir=tmp_path)
+    assert load_json(Understanding, out).shots == SHOTS
+    assert "2 shots" in capsys.readouterr().out
+
+
+def test_shot_failure_gives_no_shots_and_a_warning(tmp_path, monkeypatch, capsys):
+    def broken(src, duration):
+        raise subprocess.CalledProcessError(1, "ffmpeg")
+
+    monkeypatch.setattr(run_module, "ingest", lambda video, video_id=None: MEDIA)
+    monkeypatch.setattr(run_module, "transcribe", lambda media: ASR)
+    monkeypatch.setattr(run_module, "classify_genre", lambda segments, duration: GENRE)
+    monkeypatch.setattr(run_module, "describe_video", lambda media: VISION)
+    monkeypatch.setattr(run_module, "detect_shots", broken)
+    out = run_module.run(Path("unused.mp4"), out_dir=tmp_path)
+    assert load_json(Understanding, out).shots == []
+    assert "WARNING   shot detection failed" in capsys.readouterr().err

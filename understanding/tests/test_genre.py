@@ -36,7 +36,7 @@ def test_genre_result_checks_genre_and_confidence():
         GenreResult("talk", 1.5)
 
 
-def test_classifier_stub():
+def test_classifier_with_nothing_to_classify_gives_unknown():
     result = classify_genre([], 10.0)
-    assert result.is_stub
+    assert not result.is_stub
     assert (result.genre, result.confidence) == (UNKNOWN_GENRE, 0.0)

@@ -10,6 +10,8 @@ VIDEOS_DIR = REPO_ROOT / "data" / "videos"
 WORK_DIR = REPO_ROOT / "data" / "work"
 CACHE_DIR = REPO_ROOT / "data" / "cache"
 ASR_CACHE_DIR = CACHE_DIR / "asr"
+VISION_CACHE_DIR = CACHE_DIR / "vision"
+GENRE_CACHE_DIR = CACHE_DIR / "genre"
 
 AUDIO_SAMPLE_RATE = 16000
 AUDIO_CHANNELS = 1
@@ -35,22 +37,56 @@ ROUTER = RouterThresholds()
 
 @dataclass(frozen=True)
 class VisionSettings:
-    """Placeholders for the vision path (not built yet)."""
+    """Settings for the vision path."""
 
     frame_interval_s: float = 5.0  # one frame every N seconds
-    max_frames: int = 120  # caps the number of VLM calls per video
-    model: Optional[str] = None  # OpenRouter model id, not chosen yet
+    max_frames: int = 120  # caps the number of VLM calls per video; KAIROS_VISION_MAX_FRAMES overrides it
+    max_width: int = 768  # frames are scaled down to this width before sending
+    workers: int = 8  # frames described in parallel
+    model: str = "google/gemini-2.5-flash-lite"  # OpenRouter vision model, about $0.015 per 10 min video
+    # For the --dry-run estimate only. Prices are OpenRouter's for the model above (checked 2026-12-14).
+    price_in_per_mtok: float = 0.10  # dollars per 1M input tokens
+    price_out_per_mtok: float = 0.40  # dollars per 1M output tokens
+    est_tokens_in_per_frame: int = 1000  # one 768 px frame plus the prompt
+    est_tokens_out_per_frame: int = 50  # one sentence
 
 
 @dataclass(frozen=True)
 class GenreSettings:
-    """Placeholders for the genre classifier (not built yet)."""
+    """Settings for the genre classifier."""
 
-    model: Optional[str] = None  # OpenRouter model id, not chosen yet
+    model: str = "google/gemini-2.5-flash-lite"  # OpenRouter text model, about $0.00014 per video
     max_prompt_chars: int = 4000  # how much transcript/visual text goes into the prompt
+    # For the --dry-run estimate only. Prices are OpenRouter's for the model above (checked 2026-12-15).
+    price_in_per_mtok: float = 0.10  # dollars per 1M input tokens
+    price_out_per_mtok: float = 0.40  # dollars per 1M output tokens
+    est_tokens_in: int = 1200  # a full 4000 character prompt plus instructions (an upper bound)
+    est_tokens_out: int = 20  # a short JSON reply
 
 
-VISION = VisionSettings()
+@dataclass(frozen=True)
+class ShotSettings:
+    """Settings for shot boundary detection (FFmpeg scene filter)."""
+
+    threshold: float = 0.3  # FFmpeg scene score (0 to 1) above which a frame starts a new shot
+    min_shot_s: float = 0.5  # cuts closer than this to the previous one (or to the end) are ignored
+    analysis_width: int = 320  # frames are scaled down to this width first, which makes detection faster
+
+
+SHOTS = ShotSettings()
+
+
+def vision_settings_from_env() -> VisionSettings:
+    """Defaults above; KAIROS_VISION_MAX_FRAMES (in .env or the shell) lowers or raises the frame cap."""
+    raw = (os.getenv("KAIROS_VISION_MAX_FRAMES") or "").strip()
+    if not raw:
+        return VisionSettings()
+    if not raw.isdigit() or int(raw) < 1:
+        raise ValueError(f"KAIROS_VISION_MAX_FRAMES must be a whole number of 1 or more, got {raw!r}")
+    return VisionSettings(max_frames=int(raw))
+
+
+VISION = vision_settings_from_env()
 GENRE = GenreSettings()
 
 # The real vision and genre calls will read the key from this .env variable. Nothing reads it yet.
