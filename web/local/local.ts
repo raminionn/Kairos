@@ -41,7 +41,7 @@ export function understandingMeta(u: {
 }
 
 /** Uploaded carousel images as data URIs (kairos_carousel accepts them in the brief). */
-export interface CarouselImages { photo?: string; points?: (string | null)[] }
+export interface CarouselImages { photo?: string; points?: (string | null)[]; covers?: string[] }
 
 /** Carousel form input (mock/validate.ts) + images -> kairos_carousel brief JSON. */
 export function carouselBrief(input: Record<string, unknown>, images: CarouselImages = {}) {
@@ -54,7 +54,8 @@ export function carouselBrief(input: Record<string, unknown>, images: CarouselIm
     topic: input.topic,
     goal: input.goal,
     theme: input.theme ?? "editorial",
-    ...pick("hook", "problem", "stats"),
+    ...pick("hook", "problem", "stats", "tape", "overview"),
+    ...(images.covers?.length && { cover_images: images.covers }),
     ...(input.cta_heading || input.cta_button ? { cta: { heading: input.cta_heading ?? "", button: input.cta_button ?? "" } } : {}),
     points,
   };

@@ -21,3 +21,14 @@
 .folder__body{position:absolute;inset:0;border-radius:10px 0 10px 10px;background-color:var(--accent);box-shadow:0 14px 30px rgba(0,0,0,.2);
   display:flex;align-items:center;justify-content:center;padding:0 6%}
 .folder__label{font:500 11cqw/1.1 var(--f-display);color:#fff;letter-spacing:.01em;text-align:center;text-transform:uppercase}
+
+/* cover product images: cut-out products stand on the cover like stickers; whole photos get rounded corners */
+.cover-media{display:flex;justify-content:center;align-items:flex-end;gap:0;height:330px;width:100%;flex:none}
+.cover-media img{height:84%;width:auto;max-width:48%;object-fit:contain;position:relative}
+.cover-media img.cut{filter:drop-shadow(0 14px 18px rgba(0,0,0,.28))}
+.cover-media img.photo{border-radius:18px;box-shadow:0 10px 26px rgba(0,0,0,.25);object-fit:cover}
+.cover-media--1 img{height:100%;max-width:80%}
+.cover-media--2 img:first-child{transform:rotate(-6deg);margin-right:-40px}.cover-media--2 img:last-child{transform:rotate(6deg);z-index:1}
+.cover-media--3 img:nth-child(2){height:100%;z-index:2;margin:0 -70px}
+.cover-media--3 img:first-child{transform:rotate(-10deg)}.cover-media--3 img:last-child{transform:rotate(10deg)}
+.slide--cover.has-media .cover-media{margin:28px 0}

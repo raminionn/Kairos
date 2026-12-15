@@ -75,6 +75,8 @@ export interface UnderstandingMeta {
 /** Assumed until the carousel spec defines it. */
 export interface CarouselMeta {
   slides: string[];
+  /** Zips of every slide as images, for apps that take images instead of a PDF. */
+  downloads?: { png?: string; jpg?: string };
 }
 
 export type Output = { id: string; job_id: string; url: string } & (
