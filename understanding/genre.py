@@ -1,17 +1,23 @@
 """Genre classifier: ask an LLM (through OpenRouter) which genre a video is, from its segments.
 
-STUB: classify_genre returns "unknown" with confidence 0 and is_stub=True. To build the real
-version, implement call_llm and parse_response, then make classify_genre use them.
-The allowed genres always come from contracts/genres.py.
+The allowed genres always come from contracts/genres.py. If classification fails (no key, API
+error, bad reply), the genre falls back to "unknown" with a warning and the run continues.
 """
 
+import sys
 from dataclasses import dataclass
 from typing import Dict, List, Optional, Sequence
+
+import httpx
+from pydantic import BaseModel, Field, field_validator
 
 import contracts.genres as genre_list
 from contracts import UNKNOWN_GENRE, Segment
 from contracts.genres import check_genre
 from understanding.config import GENRE, GenreSettings
+from understanding.openrouter import OpenRouterError, chat, parse_json
+
+GENRE_MAX_TOKENS = 60  # a short JSON reply; also caps the cost of a runaway reply
 
 
 @dataclass(frozen=True)
@@ -76,19 +82,41 @@ def build_prompt(
     )
 
 
-def call_llm(prompt: str, settings: GenreSettings = GENRE) -> str:
-    """Send the prompt to settings.model through OpenRouter (key from OPENROUTER_API_KEY in .env)
-    and return the raw text reply."""
-    raise NotImplementedError("the LLM call is not built yet")
+def call_llm(prompt: str, settings: GenreSettings = GENRE, client: Optional[httpx.Client] = None) -> str:
+    """Send the prompt to settings.model through OpenRouter and return the raw reply text."""
+    return chat(settings.model, [{"role": "user", "content": prompt}], client, max_tokens=GENRE_MAX_TOKENS)
+
+
+class GenreReply(BaseModel):
+    """What the model must send back. Extra fields (for example a reason) are ignored."""
+
+    genre: str
+    confidence: float = Field(ge=0, le=1)
+
+    @field_validator("genre")
+    @classmethod
+    def _known(cls, value: str) -> str:
+        return check_genre(value.strip().lower())
 
 
 def parse_response(raw: str) -> GenreResult:
-    """Read the JSON reply into a GenreResult. A genre outside contracts/genres.py must be rejected."""
-    raise NotImplementedError("response parsing is not built yet")
+    """Read the JSON reply into a GenreResult. Raises ValueError if the reply has no JSON object,
+    a genre outside contracts/genres.py, or a confidence outside 0 to 1."""
+    reply = parse_json(raw, GenreReply)
+    return GenreResult(genre=reply.genre, confidence=round(reply.confidence, 3))
 
 
-def classify_genre(segments: List[Segment], duration: float, settings: GenreSettings = GENRE) -> GenreResult:
-    """Real version:
-        return parse_response(call_llm(build_prompt(segments, duration, settings=settings), settings))
-    """
-    return GenreResult(genre=UNKNOWN_GENRE, confidence=0.0, is_stub=True)
+def fallback(reason: str) -> GenreResult:
+    print(f"WARNING   genre classifier failed, using '{UNKNOWN_GENRE}': {reason}", file=sys.stderr)
+    return GenreResult(genre=UNKNOWN_GENRE, confidence=0.0)
+
+
+def classify_genre(segments: List[Segment], duration: float, settings: GenreSettings = GENRE,
+                   client: Optional[httpx.Client] = None) -> GenreResult:
+    """One LLM call per video. Never raises: any failure gives "unknown" with a warning."""
+    if not segments:
+        return fallback("no transcript or screen description to classify (no API call made)")
+    try:
+        return parse_response(call_llm(build_prompt(segments, duration, settings=settings), settings, client))
+    except (OpenRouterError, ValueError) as e:
+        return fallback(str(e).splitlines()[0])
