@@ -112,7 +112,8 @@ A failed stage can be re-run from the files already in the folder without repeat
   "video": { "id": "abc123", "duration": 2412.5, "fps": 30, "width": 1920, "height": 1080 },
   "route": "speech",
   "route_reason": { "speech_ratio": 0.82, "avg_confidence": 0.91 },
-  "genre": { "label": "podcast", "confidence": 0.87 },
+  "genre": "talk",
+  "genre_confidence": 0.87,
   "language": "en",
   "segments": [
     {
@@ -127,7 +128,8 @@ A failed stage can be re-run from the files already in the folder without repeat
 
 - `route`: `"speech"` or `"visual"`. On the visual path, `source` is `"vlm"`, `text` is the frame
   description, and `words` is `null`.
-- `genre.label`: one of `podcast | lecture | interview | vlog | gaming`.
+- `genre`: one of `talk | lecture | vlog | gaming | cooking | other | unknown` (`contracts/genres.py` is the
+  source of truth). `genre_confidence` is 0 to 1.
 - `shots`: PySceneDetect boundaries, computed in `understanding/` (decided). It already decodes the
   video for frame sampling, and both decision (cut snapping) and render (cut points) read the
   result, so it belongs upstream of both.
@@ -138,7 +140,7 @@ A failed stage can be re-run from the files already in the folder without repeat
 {
   "version": 1,
   "video_id": "abc123",
-  "genre": "podcast",
+  "genre": "talk",
   "clips": [
     {
       "id": "c01",
