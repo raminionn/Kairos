@@ -231,7 +231,7 @@ export function BeforeAfterToggle() {
 /** For online sellers. Each card turns from phone photo to Kairos shot as it scrolls into view. */
 export function Results() {
   if (SHOWCASE.length === 0) return null;
-  const labels = ["Clothing", "Skincare", "Snacks"];
+  const labels = ["Apparel", "Skincare", "Food"];
   return (
     <section className="uc uc-dark" id="results">
       <div className="uc-head">
@@ -430,7 +430,6 @@ export function Cta() {
     <section className="cta" id="contact">
       <div className="cta-bg" aria-hidden="true">
         <Image className="cta-k k1" src="/brand/kairos-mark-lime.png" alt="" width={422} height={480} />
-        <Image className="cta-k k2" src="/brand/kairos-mark-white.png" alt="" width={422} height={480} />
       </div>
       <h2 className="h2 split">Ready to create<br />smarter?</h2>
       <p className="lead">Upload one long video and get a week of content back, with the reasons behind every pick.</p>
