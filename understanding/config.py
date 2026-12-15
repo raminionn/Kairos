@@ -52,9 +52,9 @@ class VisionSettings:
 
 @dataclass(frozen=True)
 class GenreSettings:
-    """Placeholders for the genre classifier (not built yet)."""
+    """Settings for the genre classifier."""
 
-    model: Optional[str] = None  # OpenRouter model id, not chosen yet
+    model: str = "google/gemini-2.5-flash-lite"  # OpenRouter text model, about $0.00014 per video
     max_prompt_chars: int = 4000  # how much transcript/visual text goes into the prompt
 
 
