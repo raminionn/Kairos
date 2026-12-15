@@ -166,6 +166,8 @@ cd carousel
 python -m kairos_carousel --brief examples/brief_northfield.json --out out
 ```
 
+Render (`python -m render clips.json out_dir --source video.mp4`) follows the main face in `faces.json` and cuts on the shots in `understanding.json` when they are next to `clips.json`, and uses a centre crop when they are not.
+
 `fixtures/product.request.json` shows the product request format. [carousel/README.md](carousel/README.md) has the full carousel guide.
 
 ### Costs and safety
