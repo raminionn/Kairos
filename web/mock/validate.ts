@@ -14,7 +14,8 @@ export const HEADING_MAX = 80;
 export const DETAIL_MAX = 220;
 const IMAGE_MAX = 4 * 1024 ** 2;
 /** Optional carousel text fields, passed through as typed. */
-const OPTIONAL = ["hook", "problem", "person", "site", "cta_heading", "cta_button"];
+const OPTIONAL = ["hook", "problem", "person", "site", "cta_heading", "cta_button", "tape"];
+export const COVER_IMAGES_MAX = 3;
 
 type Result = { ok: true; input: Record<string, unknown> } | { ok: false; error: string };
 
@@ -79,7 +80,9 @@ export function validateCreate(kind: JobKind, form: FormData): Result {
   const goal = GOALS.includes(text(form, "goal")) ? text(form, "goal") : "tips";
   const theme = THEMES.includes(text(form, "theme")) ? text(form, "theme") : "editorial";
   const primary = THEME_COLORS[theme];
-  for (const key of ["photo", "point_image"]) {
+  const covers = form.getAll("cover_image").filter((f) => typeof f !== "string" && f.size > 0);
+  if (covers.length > COVER_IMAGES_MAX) return { ok: false, error: `Add up to ${COVER_IMAGES_MAX} cover photos.` };
+  for (const key of ["photo", "point_image", "cover_image"]) {
     for (const f of form.getAll(key)) {
       if (typeof f === "string" || f.size === 0) continue;
       if (!IMAGE_EXT.includes(ext(f.name))) return { ok: false, error: `${f.name}: use a jpg, png or webp image.` };
@@ -92,5 +95,6 @@ export function validateCreate(kind: JobKind, form: FormData): Result {
   if (stats.length === 1) return { ok: false, error: "Numbers: give at least 2 values, or none." };
   if (stats.some((s) => !s.value || !Number.isFinite(Number(s.value)))) return { ok: false, error: "Each number needs a numeric value, e.g. 40." };
   const optional = Object.fromEntries(OPTIONAL.map((k) => [k, text(form, k)]).filter(([, v]) => v));
-  return { ok: true, input: { name: topic, topic, brand_name: username, handle: `@${username}`, primary, goal, theme, points, ...(stats.length && { stats }), ...optional } };
+  return { ok: true, input: { name: topic, topic, brand_name: username, handle: `@${username}`, primary, goal, theme, points, ...(stats.length && { stats }),
+    ...(form.get("overview") && { overview: true }), ...optional } };
 }

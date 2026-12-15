@@ -50,7 +50,9 @@ setLocalHooks({
       if (!dir || !existsSync(dir)) return [];
       const slides = readdirSync(join(REPO, "data", "jobs", job.id)).filter((f) => /^slide-\d+\.png$/.test(f)).sort();
       return [{ id: `${job.id}-pdf`, job_id: job.id, url: `/files/${job.id}/carousel.pdf`, kind: "carousel_pdf",
-        meta: { slides: slides.map((f) => `/files/${job.id}/${f}`) } }];
+        meta: { slides: slides.map((f) => `/files/${job.id}/${f}`), downloads: Object.fromEntries((["png", "jpg"] as const)
+          .filter((k) => existsSync(join(REPO, "data", "jobs", job.id, `carousel-${k}.zip`)))
+          .map((k) => [k, `/files/${job.id}/carousel-${k}.zip`])) } }];
     }
     const r = readJson(safeJobFile(REPO, job.id, "result.json"));
     return (r?.variants ?? []).map((v: { id: string; path: string; attempts: number; repaired: boolean; passed: boolean; checks: never; fail_reasons: string[] }) => ({
@@ -110,7 +112,8 @@ export async function startLocalJob(kind: JobKind, form: FormData, input: Record
     const uri = async (f: FormDataEntryValue | null) => (f && typeof f !== "string" && f.size > 0
       ? `data:${f.type || "image/png"};base64,${Buffer.from(await f.arrayBuffer()).toString("base64")}` : undefined);
     const images = { photo: await uri(form.get("photo")),
-      points: await Promise.all(pointRows(form).map((r) => uri(r.image).then((u) => u ?? null))) };
+      points: await Promise.all(pointRows(form).map((r) => uri(r.image).then((u) => u ?? null))),
+      covers: (await Promise.all(form.getAll("cover_image").map(uri))).filter((u): u is string => !!u) };
     await writeFile(join(dir, "brief.json"), JSON.stringify(carouselBrief(input, images), null, 2));
     args = ["-m", "kairos_carousel", "--brief", join(dir, "brief.json"), "--out", dir];
     cwd = join(REPO, "carousel");
@@ -155,6 +158,6 @@ export function readLocalFile(jobId: string, rel: string): { path: string; size:
   if (!runs.has(jobId)) return null;
   const path = safeJobFile(REPO, jobId, rel);
   if (!path || !existsSync(path)) return null;
-  const type = ({ ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".json": "application/json", ".pdf": "application/pdf", ".mp4": "video/mp4", ".mov": "video/quicktime", ".webm": "video/webm" } as Record<string, string>)[extname(path).toLowerCase()] ?? "application/octet-stream";
+  const type = ({ ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".json": "application/json", ".pdf": "application/pdf", ".zip": "application/zip", ".mp4": "video/mp4", ".mov": "video/quicktime", ".webm": "video/webm" } as Record<string, string>)[extname(path).toLowerCase()] ?? "application/octet-stream";
   return { path, size: statSync(path).size, type };
 }

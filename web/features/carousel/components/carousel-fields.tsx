@@ -74,6 +74,7 @@ export function CarouselFields() {
   const edit = (id: number, p: Partial<Point>) => setPoints((ps) => ps.map((x) => (x.id === id ? { ...x, ...p } : x)));
   const box = useRef<HTMLDivElement>(null);
   const [photo, setPhoto] = useState<string | null>(null);
+  const [covers, setCovers] = useState<string[]>([]);
   const [mode, setMode] = useState<"ai" | "manual">("ai");
   const [drafted, setDrafted] = useState(false);
   const [writing, setWriting] = useState(false);
@@ -105,6 +106,7 @@ export function CarouselFields() {
     };
     set("topic", d.topic);
     set("hook", d.hook);
+    set("tape", d.tape);
     set("problem", d.problem);
     set("cta_heading", d.cta.heading);
     set("cta_button", d.cta.button);
@@ -323,6 +325,31 @@ export function CarouselFields() {
           <Field label="Topic" htmlFor="topic">
             <input id="topic" name="topic" placeholder="e.g. Plan your week in 10 minutes" className={glassInputClass} />
           </Field>
+          <div className="space-y-1">
+            <span className="text-xs font-medium text-white/85">
+              Cover photos <span className="font-normal text-muted">(optional, up to 3 products)</span>
+            </span>
+            <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-white/20 bg-black/30 p-2 text-xs text-muted hover:text-white hover:border-white/30 transition-all">
+              {covers.length ? (
+                covers.map((u) => (
+                  // eslint-disable-next-line @next/next/no-img-element -- local blob preview
+                  <img key={u} src={u} alt="" className="size-10 rounded-lg object-cover" />
+                ))
+              ) : (
+                <ImagePlus size={14} />
+              )}
+              {covers.length ? "Change photos" : "Choose product photos. A plain background is removed for you."}
+              <input
+                name="cover_image"
+                type="file"
+                accept={ACCEPT}
+                multiple
+                aria-label="Cover photos"
+                className="sr-only"
+                onChange={(e) => setCovers([...(e.target.files ?? [])].slice(0, 3).map((f) => URL.createObjectURL(f)))}
+              />
+            </label>
+          </div>
 
           <fieldset className="space-y-2.5">
             <legend className="text-xs font-medium text-white/85">Key points</legend>
@@ -472,9 +499,18 @@ export function CarouselFields() {
             <Field label="Problem" htmlFor="problem">
               <input id="problem" name="problem" placeholder="e.g. Monday starts with a blank page and a full inbox." className={glassInputClass} />
             </Field>
-            <Field label="Cover line" hint="==word== is highlighted" htmlFor="hook">
-              <input id="hook" name="hook" placeholder="e.g. Plan your week in ==10 minutes==" className={glassInputClass} />
-            </Field>
+            <div className="grid gap-3 sm:grid-cols-[1fr_12rem]">
+              <Field label="Cover line" hint="==word== is highlighted" htmlFor="hook">
+                <input id="hook" name="hook" placeholder="e.g. Plan your week in ==10 minutes==" className={glassInputClass} />
+              </Field>
+              <Field label="Cover button" htmlFor="tape">
+                <input id="tape" name="tape" maxLength={30} placeholder="Here's how" className={glassInputClass} />
+              </Field>
+            </div>
+            <label className="flex items-center gap-2 text-xs text-white/85">
+              <input type="checkbox" name="overview" value="1" className="accent-lime" />
+              Add an &quot;At a glance&quot; slide that lists every point
+            </label>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Your name" htmlFor="person"><input id="person" name="person" maxLength={40} placeholder="Morgan Maxwell" className={glassInputClass} /></Field>
               <Field label="Website" htmlFor="site"><input id="site" name="site" maxLength={60} placeholder="flowdesk.app" className={glassInputClass} /></Field>

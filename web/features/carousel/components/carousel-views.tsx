@@ -25,6 +25,9 @@ export function CarouselTile({ output }: { output: CarouselOutput }) {
   );
 }
 
+const imageButton =
+  "flex items-center justify-center rounded-xl border border-line bg-[#1a1b28] px-3 py-2 text-xs font-bold text-white transition-colors hover:bg-[#222434]";
+
 export function CarouselDrawer({ output }: { output: CarouselOutput }) {
   const { slides } = output.meta;
   const [i, setI] = useState(0);
@@ -74,7 +77,19 @@ export function CarouselDrawer({ output }: { output: CarouselOutput }) {
           Download PDF
         </a>
       )}
-      <p className="text-center text-xs text-muted">Carousel templates are ready for review and download.</p>
+      <div className="grid grid-cols-3 gap-2">
+        {slides[at] && (
+          <a href={fileUrl(slides[at])} download={`slide-${at + 1}.png`} className={imageButton}>
+            This slide
+          </a>
+        )}
+        {(["png", "jpg"] as const).map((k) => output.meta.downloads?.[k] && (
+          <a key={k} href={fileUrl(output.meta.downloads[k])} download className={imageButton}>
+            All as {k.toUpperCase()}
+          </a>
+        ))}
+      </div>
+      <p className="text-center text-xs text-muted">PDF for LinkedIn. PNG or JPG for Instagram and other apps.</p>
     </div>
   );
 }

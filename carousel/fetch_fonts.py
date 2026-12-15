@@ -9,6 +9,7 @@ FILES = {
     "Poppins-Regular.ttf": "poppins/Poppins-Regular.ttf",
     "Poppins-Medium.ttf": "poppins/Poppins-Medium.ttf",
     "Poppins-SemiBold.ttf": "poppins/Poppins-SemiBold.ttf",
+    "Geist.ttf": "geist/Geist%5Bwght%5D.ttf",
 }
 dest = Path(__file__).parent / "kairos_carousel" / "fonts"
 dest.mkdir(parents=True, exist_ok=True)

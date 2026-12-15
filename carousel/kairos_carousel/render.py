@@ -41,12 +41,13 @@ BUNDLED_FONTS = [
     {"family": "Poppins", "file": "Poppins-Bold.ttf", "weight": "700"},
     {"family": "Anton", "file": "Anton-Regular.ttf", "weight": "400"},
     {"family": "DM Sans", "file": "DMSans.ttf", "weight": "100 1000"},
+    {"family": "Geist", "file": "Geist.ttf", "weight": "100 900"},
 ]
 
 # A theme is a template + stylesheet pair over the same slide data, so the brief, the layout guard
 # and every slide type stay the same. Fonts are the theme's own (all bundled, OFL).
 THEMES = {
-    "editorial": {"template": "deck.html.j2", "css": "deck.css", "fonts": {}},
+    "editorial": {"template": "deck.html.j2", "css": "deck.css", "fonts": {"display": "Geist"}},
     "midnight": {"template": "midnight.html.j2", "css": "midnight.css",
                  "fonts": {"display": "Poppins", "sans": "Poppins", "handle": "Poppins"}},
     "notebook": {"template": "notebook.html.j2", "css": "notebook.css",
@@ -226,9 +227,19 @@ def _resolve(s, i, brand, fits):
     return s
 
 
+def _plain(v) -> str:
+    return re.sub(r"[^a-z0-9]", "", str(v or "").lower())
+
+
 def build_html(deck: dict, brand: dict, fits: dict | None = None):
     brand = copy.deepcopy(brand)
     brand.update({k: v for k, v in deck.get("overrides", {}).items() if k in ("series", "site", "handle", "name")})
+    title = brand.get("series") or brand.get("name") or ""
+    # Real posts never print the same name twice: a handle or series that only repeats the name is dropped.
+    if _plain(brand.get("handle")) == _plain(brand.get("name")):
+        brand["handle"] = ""
+    if _plain(brand.get("series")) in (_plain(brand.get("name")), _plain(brand.get("handle"))):
+        brand["series"] = ""
     theme = brand.get("theme") or "editorial"
     if theme not in THEMES:
         raise ValueError(f"Theme must be one of {sorted(THEMES)}.")
@@ -242,5 +253,5 @@ def build_html(deck: dict, brand: dict, fits: dict | None = None):
         brand=brand, slides=slides, avatar=_avatar(brand), logo=logo, theme=theme, total=len(slides),
         fonts_css=Markup(fonts), vars_css=Markup(_vars(brand)),
         css=Markup(("" if theme == "editorial" else (PKG / "static" / "media.css").read_text(encoding="utf-8"))
-                   + (PKG / "static" / t["css"]).read_text(encoding="utf-8")), title=brand["series"])
+                   + (PKG / "static" / t["css"]).read_text(encoding="utf-8")), title=title)
     return html, missing

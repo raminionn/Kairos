@@ -4,17 +4,19 @@
 <body><main class="deck theme-{{ theme }}">
 {#- Midnight: near-black, thin headline with a bold marked phrase, Swipe pill, author pill, huge faded number. -#}
 {%- macro top(b) %}<header class="chrome-top"><span data-guard="text">{{ b.name }}</span>{% if b.handle %}<span class="tag" data-guard="text">{{ b.handle }}</span>{% endif %}</header>{% endmacro -%}
-{%- macro bottom(b, save=False) %}<footer class="chrome-bottom">{% if b.site %}<span class="site" data-guard="text">www.<b>{{ b.site.split('.')[0] }}</b>{{ '.' ~ b.site.split('.', 1)[1] if '.' in b.site else '' }}</span>{% else %}<span></span>{% endif %}{% if save %}<svg class="bookmark" viewBox="0 0 24 32" aria-hidden="true"><path d="M2 2h20v28l-10-7-10 7z" fill="currentColor"/></svg>{% endif %}</footer>{% endmacro -%}
+{%- macro bottom(b, save=False) %}<footer class="chrome-bottom">{% if b.site %}{% set st = b.site[4:] if b.site.startswith('www.') else b.site %}<span class="site" data-guard="text">www.<b>{{ st.split('.')[0] }}</b>{{ '.' ~ st.split('.', 1)[1] if '.' in st else '' }}</span>{% else %}<span></span>{% endif %}{% if save %}<svg class="bookmark" viewBox="0 0 24 32" aria-hidden="true"><path d="M2 2h20v28l-10-7-10 7z" fill="currentColor"/></svg>{% endif %}</footer>{% endmacro -%}
 {%- macro author(b, av) %}<div class="author">{{ av }}<span data-guard="text">{{ b.person or b.name }}</span></div>{% endmacro -%}
 {%- macro blocks(bs) %}{% for b in bs %}{% if b.p is defined %}<p data-guard="text">{{ b.p }}</p>{% else %}<ul class="list list--{{ b.style }}">{% for it in b.list %}<li data-guard="text">{{ it }}</li>{% endfor %}</ul>{% endif %}{% endfor %}{% endmacro -%}
+{%- macro cover_media(s) %}{% if s.images %}<div class="cover-media cover-media--{{ s.images|length }}">{% for im in s.images %}<img class="{{ 'cut' if im.cut else 'photo' }}" src="{{ im.src }}" alt="">{% endfor %}</div>{% endif %}{% endmacro -%}
 {% for s in slides %}
 {%- set fit = ' style="--fit:' ~ s.fit ~ '"' if s.fit else '' %}
 {% if s.type == 'cover' %}
-<section class="slide slide--cover" data-index="{{ loop.index0 }}"{{ fit|safe }}>
+<section class="slide slide--cover{{ ' has-media' if s.images }}" data-index="{{ loop.index0 }}"{{ fit|safe }}>
   {{ top(brand) }}
   <div class="body body--center">
     <span class="swipe" data-guard="text">Swipe</span>
     <h1 class="title" data-guard="text">{{ s.title_html }}</h1>
+    {{ cover_media(s) }}
     {{ author(brand, avatar) }}
   </div>
   {{ bottom(brand) }}

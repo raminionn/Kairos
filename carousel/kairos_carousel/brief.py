@@ -15,7 +15,7 @@ GOALS = {
     "educate": {"tape": "Let's learn →", "folder": "GUIDE", "cta": "Want to learn more?", "button": "Learn more"},
 }
 HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
-MAX_POINTS, MAX_STEPS = 5, 5
+MAX_POINTS, MAX_STEPS, MAX_COVER_IMAGES = 5, 5, 3
 
 
 def _s(v, field, mx, required=False):
@@ -98,6 +98,50 @@ def normalize_screenshot(value):
     return uri if len(uri) < 2_000_000 else _uri(im, "JPEG", quality=85)
 
 
+def normalize_cover_image(value, label="Cover image"):
+    """A product photo for the cover. A plain studio background is removed so the product stands on
+    the card like a sticker; a busy photo is kept whole (shown as a rounded photo).
+    Returns {"src": data URI, "cut": bool} or None."""
+    raw = _raw(value, label)
+    if raw is None:
+        return None
+    Image, im = _open(raw, label)
+    im = im.convert("RGB")
+    if max(im.size) > 900:
+        im.thumbnail((900, 900), getattr(Image, "Resampling", Image).LANCZOS)
+    rgba = _cutout(Image, im)
+    if rgba is None:
+        return {"src": _uri(im, "JPEG", quality=88), "cut": False}
+    return {"src": _uri(rgba, "PNG", optimize=True), "cut": True}
+
+
+def _cutout(Image, im):
+    """Flood the background in from the border. None when the border is not one plain colour,
+    or when the result is not a believable single product (too little or too much removed)."""
+    from PIL import ImageChops, ImageDraw, ImageFilter, ImageStat
+
+    w, h = im.size
+    border = [im.crop(b) for b in ((0, 0, w, 4), (0, h - 4, w, h), (0, 0, 4, h), (w - 4, 0, w, h))]
+    spread = max(max(ImageStat.Stat(b).stddev) for b in border)
+    if spread > 12:
+        return None
+    thresh = int(min(30, 10 + 3 * spread))  # PIL sums the channel differences
+    filled = im.copy()
+    key = (255, 0, 255)
+    seeds = [(x, y) for x in range(0, w, 24) for y in (0, h - 1)] + [(x, y) for y in range(0, h, 24) for x in (0, w - 1)]
+    for xy in seeds:
+        if filled.getpixel(xy) != key:
+            ImageDraw.floodfill(filled, xy, key, thresh=thresh)
+    bg = ImageChops.difference(filled, im).convert("L").point(lambda v: 255 if v else 0)
+    share = ImageStat.Stat(bg).mean[0] / 255
+    if not 0.08 < share < 0.92:
+        return None
+    alpha = ImageChops.invert(bg).filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(1))
+    out = im.convert("RGBA")
+    out.putalpha(alpha)
+    return out.crop(alpha.getbbox())
+
+
 # ---------- brief -> deck ----------
 def _points(rows):
     out = []
@@ -149,10 +193,17 @@ def deck_from_brief(brief: dict):
     if not (points or steps or offer):
         raise ValueError("Add at least one key point, step or offer: the carousel is built only from what you enter.")
 
-    slides = [{"type": "cover", "title": _s(brief.get("hook"), "Cover title", 90) or _title(topic), "tape": g["tape"]}]
+    covers = [c for i, v in enumerate((brief.get("cover_images") or [])[:MAX_COVER_IMAGES], 1)
+              if (c := normalize_cover_image(v, f"Cover image {i}"))]
+    tape = _s(brief.get("tape"), "Cover button", 30)
+    if tape and not tape.endswith("→"):
+        tape += " →"
+    slides = [{"type": "cover", "title": _s(brief.get("hook"), "Cover title", 90) or _title(topic),
+               "tape": tape or g["tape"], "images": covers}]
     if problem:
         slides.append(_content(_s(brief.get("problem_heading"), "Problem heading", 60) or "Sound familiar?", [{"p": problem}]))
-    if len(points) >= 3:
+    # Opt-in: the point slides already say each heading, so a list of them up front repeats the post.
+    if brief.get("overview") and len(points) >= 3:
         heads = [p["heading"] for p in points]
         if len(heads) <= 4 and all(len(h) <= 14 for h in heads):
             slides.append(_content("At a glance", [{"p": f"{len(heads)} things to know."}], media={"kind": "orbs", "items": heads}))
