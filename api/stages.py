@@ -6,6 +6,7 @@
 """
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 from dataclasses import dataclass
@@ -36,16 +37,35 @@ class Stage:
     run: StageFn
 
 
+def _run_module(args: list[str], what: str) -> None:
+    """Run `python -m <args>` from the repo root; raise StageError with the error tail on failure."""
+    proc = subprocess.run(
+        [sys.executable, "-m", *args], capture_output=True, text=True, cwd=REPO_ROOT,
+        env={**os.environ, "PYTHONIOENCODING": "utf-8"},
+    )
+    if proc.returncode != 0:
+        tail = "\n".join((proc.stderr or proc.stdout).strip().splitlines()[-4:])
+        raise StageError(f"{what} failed: {tail}")
+
+
 def understanding_stage(ctx: StageContext) -> list[str] | None:
-    # TODO: call Rameen's understanding step so it reads ctx.source and writes
-    # <job_dir>/understanding.json. Replace this once the real command is known.
-    raise StageError("understanding stage is not wired yet (see api/stages.py)")
+    _run_module(
+        ["understanding.run", str(ctx.source), "--id", ctx.job_id, "--out", str(ctx.job_dir)],
+        "understanding",
+    )
+    if not (ctx.job_dir / "understanding.json").is_file():
+        raise StageError("understanding finished but understanding.json was not written")
+    return None
 
 
 def clip_picking_stage(ctx: StageContext) -> list[str] | None:
-    # TODO: call Ahmad's clip picking so it reads understanding.json and writes
-    # <job_dir>/clips.json. Replace this once the real command is known.
-    raise StageError("clip picking stage is not wired yet (see api/stages.py)")
+    understanding = ctx.job_dir / "understanding.json"
+    if not understanding.is_file():
+        raise StageError("understanding.json is missing; understanding must write it first")
+    _run_module(["decision", str(understanding), str(ctx.job_dir / "clips.json")], "clip picking")
+    if not (ctx.job_dir / "clips.json").is_file():
+        raise StageError("clip picking finished but clips.json was not written")
+    return None
 
 
 def render_stage(ctx: StageContext) -> list[str] | None:

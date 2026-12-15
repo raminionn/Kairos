@@ -5,7 +5,9 @@ from fastapi.testclient import TestClient
 
 from api.app import create_app
 from api.jobs import JobStore
-from api.stages import Stage, StageContext, StageError, render_stage
+import api.stages as stages_mod
+from api.stages import (Stage, StageContext, StageError, clip_picking_stage,
+                        render_stage, understanding_stage)
 
 
 def ok_stage(name, write=None):
@@ -81,3 +83,37 @@ def test_render_stage_needs_clips_json(tmp_path, source):
     ctx = StageContext("j", source, tmp_path / "job")
     with pytest.raises(StageError, match="clips.json"):
         render_stage(ctx)
+
+
+class FakeProc:
+    def __init__(self, code=0, err=""):
+        self.returncode, self.stderr, self.stdout = code, err, ""
+
+
+def test_understanding_stage_runs_the_right_command(tmp_path, source, monkeypatch):
+    seen = {}
+
+    def fake_run(cmd, **kw):
+        seen["cmd"] = cmd
+        (tmp_path / "job").mkdir(exist_ok=True)
+        (tmp_path / "job" / "understanding.json").write_text("{}")
+        return FakeProc()
+
+    monkeypatch.setattr(stages_mod.subprocess, "run", fake_run)
+    understanding_stage(StageContext("j1", source, tmp_path / "job"))
+    assert seen["cmd"][1:4] == ["-m", "understanding.run", str(source)]
+    assert "--id" in seen["cmd"] and "j1" in seen["cmd"]
+
+
+def test_clip_picking_needs_understanding_json(tmp_path, source):
+    with pytest.raises(StageError, match="understanding.json"):
+        clip_picking_stage(StageContext("j", source, tmp_path / "job"))
+
+
+def test_stage_command_failure_becomes_stage_error(tmp_path, source, monkeypatch):
+    job = tmp_path / "job"
+    job.mkdir()
+    (job / "understanding.json").write_text("{}")
+    monkeypatch.setattr(stages_mod.subprocess, "run", lambda cmd, **kw: FakeProc(1, "boom\nbad input"))
+    with pytest.raises(StageError, match="clip picking failed: boom"):
+        clip_picking_stage(StageContext("j", source, job))
