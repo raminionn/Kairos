@@ -4,11 +4,12 @@ import { ArrowLeft, ArrowRight, Check, Download, Upload } from "lucide-react";
 import { useState } from "react";
 import type { Job, Output } from "@/lib/api-types";
 import { fileUrl } from "@/features/jobs/api";
+import { stageText } from "@/components/ui/status-chip";
 import { videoSteps, type StepId } from "../steps";
 import { ClipTile, stayInClip } from "./clip-views";
 import { TranscriptTile } from "./transcript-views";
 
-const LABELS: Record<StepId, string> = { 1: "Upload", 2: "Transcript", 3: "Pick clips", 4: "Final videos" };
+const LABELS: Record<StepId, string> = { 1: "Upload", 2: "Processing", 3: "Pick clips", 4: "Final videos" };
 const GRID = "grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4";
 
 interface Saved { picks: string[]; made: boolean }
@@ -48,7 +49,7 @@ export function VideoSteps({ job, outputs, open }: { job: Job; outputs: Output[]
   const working = steps.working && (
     <div role="status" className="flex flex-col items-center gap-4 py-10 text-sm text-muted">
       <span className="shimmer h-24 w-full max-w-md rounded-2xl" />
-      Working on it…
+      {stageText(job) ?? "Working on it…"}
     </div>
   );
 
