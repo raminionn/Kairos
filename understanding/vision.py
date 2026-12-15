@@ -1,15 +1,38 @@
 """Vision path: sample frames from the video and describe them with a hosted VLM through OpenRouter.
 
-STUB: describe_video returns no segments and is_stub=True. To build the real version, implement
-sample_frames and describe_frame, then make describe_video return is_stub=False.
+Every failure (missing key, no frames, FFmpeg or API error) is raised as VisionError, so run.py
+can apply its fallback rules. After the first failed frame no new frames are sent.
 """
 
+import base64
+import hashlib
+import json
+import os
+import subprocess
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import List, Optional
+from typing import List, Optional, Tuple
+
+import httpx
 
 from contracts import MediaInfo, Segment
-from understanding.config import VISION, VisionSettings
+from understanding.config import REPO_ROOT, VISION, VISION_CACHE_DIR, WORK_DIR, VisionSettings
+from understanding.ingest import require_tool
+from understanding.openrouter import TIMEOUT_S, Message, OpenRouterError, api_key, chat
+
+FRAME_PROMPT = (
+    "This is one frame from a video. In one short sentence (at most 25 words), describe what is on "
+    "screen: people, actions, objects, setting and any readable on-screen text. "
+    "Reply with the sentence only."
+)
+FRAME_MAX_TOKENS = 80  # one sentence; also caps the cost of a runaway reply
+CACHE_DIR = VISION_CACHE_DIR  # replaced in tests
+
+
+class VisionError(Exception):
+    """The vision path could not describe the video (no frames, API failure, missing key)."""
 
 
 @dataclass(frozen=True)
@@ -24,16 +47,61 @@ class VisionResult:
     is_stub: bool = False
 
 
+def frame_times(duration: float, interval: float, max_frames: int) -> List[float]:
+    """One time every `interval` seconds; if that gives too many, spread max_frames evenly instead."""
+    if duration <= 0 or max_frames <= 0:
+        return []
+    count = int(duration // interval) + (1 if duration % interval else 0)
+    if count > max_frames:
+        interval, count = duration / max_frames, max_frames
+    return [round(i * interval, 3) for i in range(count)]
+
+
+def extract_frame(src: Path, time: float, dst: Path, max_width: int) -> bool:
+    """Save the frame at `time` as a jpg no wider than max_width. FFmpeg applies the video's
+    rotation itself (autorotate), so portrait phone videos come out upright."""
+    cmd = [require_tool("ffmpeg"), "-y", "-v", "error", "-ss", f"{time:.3f}", "-i", str(src),
+           "-frames:v", "1", "-vf", f"scale='min({max_width},iw)':-2", "-q:v", "3", str(dst)]
+    subprocess.run(cmd, capture_output=True, text=True, check=True)
+    return dst.is_file()
+
+
 def sample_frames(media: MediaInfo, settings: VisionSettings = VISION, out_dir: Optional[Path] = None) -> List[Frame]:
-    """Extract one frame every settings.frame_interval_s seconds (at most settings.max_frames)
-    with FFmpeg into data/work/<video_id>/frames/, honouring media.rotation."""
-    raise NotImplementedError("frame sampling is not built yet")
+    """Extract frames into data/work/<video_id>/frames/ (or out_dir). A time with no frame
+    (for example at the very end) is skipped."""
+    src = REPO_ROOT / media.source_path
+    folder = Path(out_dir or WORK_DIR / media.video_id / "frames")
+    folder.mkdir(parents=True, exist_ok=True)
+    frames = []
+    for i, t in enumerate(frame_times(media.duration, settings.frame_interval_s, settings.max_frames)):
+        dst = folder / f"{i:04d}.jpg"
+        if extract_frame(src, t, dst, settings.max_width):
+            frames.append(Frame(time=t, path=dst))
+    return frames
 
 
-def describe_frame(frame: Frame, settings: VisionSettings = VISION) -> str:
-    """Send one frame to settings.model through OpenRouter (key from OPENROUTER_API_KEY in .env)
-    and return a one-sentence description of what is on screen."""
-    raise NotImplementedError("the VLM call is not built yet")
+def frame_messages(frame: Frame) -> List[Message]:
+    image = base64.b64encode(frame.path.read_bytes()).decode("ascii")
+    return [{
+        "role": "user",
+        "content": [
+            {"type": "text", "text": FRAME_PROMPT},
+            {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{image}"}},
+        ],
+    }]
+
+
+def clean_sentence(reply: str) -> str:
+    """First non-empty line of the reply, without surrounding quotes."""
+    line = next(line for line in reply.splitlines() if line.strip())
+    return line.strip().strip('"').strip()
+
+
+def describe_frame(frame: Frame, settings: VisionSettings = VISION, client: Optional[httpx.Client] = None) -> str:
+    """Send one frame to settings.model through OpenRouter and return one sentence about what is on screen.
+    Raises OpenRouterError if the call fails."""
+    reply = chat(settings.model, frame_messages(frame), client, max_tokens=FRAME_MAX_TOKENS)
+    return clean_sentence(reply)
 
 
 def frames_to_segments(frames: List[Frame], descriptions: List[str], duration: float) -> List[Segment]:
@@ -46,13 +114,88 @@ def frames_to_segments(frames: List[Frame], descriptions: List[str], duration: f
     ]
 
 
-def describe_video(media: MediaInfo, settings: VisionSettings = VISION) -> VisionResult:
-    """Real version:
+def estimate_cost(duration: float, settings: VisionSettings = VISION) -> Tuple[int, float]:
+    """Number of frames the vision path would send, and the estimated dollars, without any API call."""
+    frames = len(frame_times(duration, settings.frame_interval_s, settings.max_frames))
+    dollars = frames * (settings.est_tokens_in_per_frame * settings.price_in_per_mtok
+                        + settings.est_tokens_out_per_frame * settings.price_out_per_mtok) / 1_000_000
+    return frames, dollars
+
+
+def frame_cache_key(video_sha256: str, time: float, settings: VisionSettings) -> str:
+    """Same video, same frame time, same model, prompt and frame size: same description."""
+    parts = {"video_sha256": video_sha256, "time": time, "model": settings.model,
+             "prompt": FRAME_PROMPT, "max_tokens": FRAME_MAX_TOKENS, "max_width": settings.max_width}
+    return hashlib.sha256(json.dumps(parts, sort_keys=True).encode()).hexdigest()
+
+
+def load_cached_description(key: str) -> Optional[str]:
+    try:
+        description = json.loads((CACHE_DIR / f"{key}.json").read_text(encoding="utf-8"))["description"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return None  # missing or damaged: describe the frame again
+    return description if isinstance(description, str) and description else None
+
+
+def save_cached_description(key: str, description: str) -> None:
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    tmp = CACHE_DIR / f"{key}.tmp"
+    tmp.write_text(json.dumps({"description": description}), encoding="utf-8")
+    os.replace(tmp, CACHE_DIR / f"{key}.json")
+
+
+def describe_frame_cached(frame: Frame, video_sha256: str, settings: VisionSettings, client: httpx.Client) -> str:
+    key = frame_cache_key(video_sha256, frame.time, settings)
+    cached = load_cached_description(key)
+    if cached is not None:
+        return cached
+    description = describe_frame(frame, settings, client)
+    save_cached_description(key, description)
+    return description
+
+
+def describe_all(frames: List[Frame], video_sha256: str, settings: VisionSettings,
+                 client: httpx.Client) -> List[str]:
+    """Describe frames in parallel, in order, reusing cached descriptions. Once one frame fails,
+    frames not yet started are skipped."""
+    stop = threading.Event()
+
+    def one(frame: Frame) -> Optional[str]:
+        if stop.is_set():
+            return None
+        try:
+            return describe_frame_cached(frame, video_sha256, settings, client)
+        except Exception:
+            stop.set()
+            raise
+
+    with ThreadPoolExecutor(settings.workers) as pool:
+        futures = [pool.submit(one, f) for f in frames]
+    errors = [f.exception() for f in futures if f.exception() is not None]
+    if errors:
+        raise errors[0]
+    return [f.result() for f in futures]
+
+
+def describe_video(media: MediaInfo, settings: VisionSettings = VISION,
+                   client: Optional[httpx.Client] = None) -> VisionResult:
+    """Sample frames, describe each one, and turn them into visual segments."""
+    try:
+        api_key()  # fail before extracting frames if there is no key
         frames = sample_frames(media, settings)
-        descriptions = [describe_frame(f, settings) for f in frames]
-        return VisionResult(frames_to_segments(frames, descriptions, media.duration), is_stub=False)
-    """
-    return VisionResult(segments=[], is_stub=True)
+    except (OpenRouterError, subprocess.CalledProcessError, OSError, RuntimeError) as e:
+        raise VisionError(str(e)) from e
+    if not frames:
+        raise VisionError("no frames could be extracted from the video")
+    http = client or httpx.Client(timeout=TIMEOUT_S)
+    try:
+        descriptions = describe_all(frames, media.sha256, settings, http)
+    except OpenRouterError as e:
+        raise VisionError(str(e)) from e
+    finally:
+        if client is None:
+            http.close()
+    return VisionResult(frames_to_segments(frames, descriptions, media.duration), is_stub=False)
 
 
 def overlap(a: Segment, b: Segment) -> float:

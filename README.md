@@ -94,7 +94,7 @@ Updated 14 December 2026.
 | Product shots | Done. Automatic check of the result is planned |
 | Carousels | Done. Carousel from a processed video is planned |
 | Web app with local runner | Done. Jobs are lost when the server restarts |
-| Vision route and genre label | In progress. `main` still has stubs, so videos without speech give no clips |
+| Vision route and genre label | Done on `rameen/vision-genre` (gemini-2.5-flash-lite via OpenRouter, cached). Shot detection in progress |
 | Render: vertical crop, captions, thumbnails | Planned. The web app cuts plain clips for now |
 | API, shared job queue and database | Planned |
 
@@ -165,6 +165,16 @@ python -m kairos_carousel --brief examples/brief_northfield.json --out out
 
 `fixtures/product.request.json` shows the product request format. [carousel/README.md](carousel/README.md) has the full carousel guide.
 
+### Costs and safety
+
+- Check the cost first with `--dry-run`. It runs ingest, speech to text and the router, then prints the planned vision and genre calls with an estimated price, and makes no API call.
+- Cap the number of frames sent to the vision model with `KAIROS_VISION_MAX_FRAMES` (default 120), for example `$env:KAIROS_VISION_MAX_FRAMES = "5"`.
+- Each API call is tried at most 3 times (2 retries with a short wait).
+- Every paid result is cached on disk: `data/cache/vision/` per frame and `data/cache/genre/` per prompt. A second run of the same video costs nothing.
+- After each run an `api` line shows the number of calls and tokens used.
+- If the genre call fails, genre is `unknown` with a warning. If vision fails on the both route, the output uses the transcript only with a warning. If vision fails on the vision route, the run stops with an error and exit code 1.
+- The key is only read from `.env` and is never printed. Tests never call the API.
+
 ### Tests
 
 The tests use no API key and make no paid calls.
@@ -208,7 +218,7 @@ fixtures/       fake example files for each contract
 docs/           design specs, plans and images
 ```
 
-Generated files go to `data/`, which is not in Git.
+Generated files go to `data/`, which is not in Git (work files in `data/work/<video_id>/`, caches in `data/cache/asr/`, `data/cache/vision/` and `data/cache/genre/`).
 
 ## Team
 
