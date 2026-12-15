@@ -2,20 +2,23 @@
 
     python -m understanding.run data/videos/x.mp4 [--id my_id] [--out some/folder]
 
-Runs ingest, ASR, the router, the vision path (vision/both routes) and the genre classifier,
+Runs ingest, ASR, the router, the vision path (vision/both routes), the genre classifier and
+shot detection,
 then writes data/work/<video_id>/understanding.json. While the vision path or the genre
 classifier is still a stub, a STUB line is printed for it.
 
 If the vision path fails: on the both route the run continues with the transcript only and
 prints a warning; on the vision route it stops with exit code 1 and writes no understanding.json.
+If shot detection fails, shots is empty and a warning is printed.
 """
 
 import argparse
+import subprocess
 import sys
 from pathlib import Path
 from typing import List, Optional
 
-from contracts import MediaInfo, Segment, Understanding, Word, save_json
+from contracts import MediaInfo, Segment, Shot, Understanding, Word, save_json
 from understanding.asr import ASRResult, transcribe
 from understanding.config import GENRE, REPO_ROOT, VISION, WORK_DIR
 from understanding.genre import GenreResult, classify_genre
@@ -23,6 +26,7 @@ from understanding.genre import estimate_cost as estimate_genre_cost
 from understanding.ingest import ingest
 from understanding.openrouter import reset_usage, usage
 from understanding.router import RouteDecision, choose_route, words_per_minute
+from understanding.shots import detect_shots
 from understanding.vision import VisionError, VisionResult, describe_video, estimate_cost, merge_segments
 
 
@@ -49,6 +53,7 @@ def build_understanding(
     decision: RouteDecision,
     segments: List[Segment],
     genre: GenreResult,
+    shots: Optional[List[Shot]] = None,
 ) -> Understanding:
     data = {
         "video_id": media.video_id,
@@ -60,6 +65,7 @@ def build_understanding(
         "genre_confidence": genre.confidence,
         "words": [w.model_dump() for w in words_for_route(decision.route, asr)],
         "segments": [s.model_dump() for s in segments],
+        "shots": [s.model_dump() for s in shots or []],
     }
     return Understanding.model_validate(data)
 
@@ -107,6 +113,14 @@ def run_vision(media: MediaInfo, route: str) -> Optional[VisionResult]:
         return None
 
 
+def run_shots(media: MediaInfo) -> List[Shot]:
+    try:
+        return detect_shots(REPO_ROOT / media.source_path, media.duration)
+    except (subprocess.CalledProcessError, RuntimeError, OSError) as e:
+        print(f"WARNING   shot detection failed, shots is empty: {e}", file=sys.stderr)
+        return []
+
+
 def print_usage() -> None:
     used = usage()
     print(f"api       {used.calls} calls, {used.prompt_tokens} tokens in, {used.completion_tokens} tokens out")
@@ -127,7 +141,8 @@ def run(video: Path, video_id: Optional[str] = None, out_dir: Optional[Path] = N
     vision = run_vision(media, decision.route)
     segments = segments_for_route(decision.route, asr, vision)
     genre = classify_genre(segments, media.duration)
-    understanding = build_understanding(media, asr, decision, segments, genre)
+    shots = run_shots(media)
+    understanding = build_understanding(media, asr, decision, segments, genre, shots)
 
     save_json(understanding, out_path)
     save_json(media, out_path.with_name("media.json"))  # decision and render look for it next to understanding.json
@@ -135,7 +150,8 @@ def run(video: Path, video_id: Optional[str] = None, out_dir: Optional[Path] = N
     print(f"video_id  {media.video_id}")
     print(f"route     {decision.route} ({decision.reason})")
     print(f"metrics   speech_ratio {asr.speech_ratio:.3f}, asr_confidence {asr.asr_confidence:.3f}, {wpm:.0f} wpm")
-    print(f"content   {len(understanding.words)} words, {len(understanding.segments)} segments")
+    print(f"content   {len(understanding.words)} words, {len(understanding.segments)} segments,"
+          f" {len(understanding.shots)} shots")
     print(f"genre     {genre.genre} ({genre.confidence:.2f})")
     for note in stub_notes(decision.route, vision, genre):
         print(f"STUB      {note}")
