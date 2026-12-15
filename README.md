@@ -2,59 +2,74 @@
 
 # Kairos
 
-**Turn one long video into short, vertical, ready to post clips.**
+**Raw material in. Content ready for every platform out.**
+
+One app that turns a long video into ranked short clips, a phone photo into product shots, and rough notes into a LinkedIn carousel.
 
 ![Python](https://img.shields.io/badge/python-3.12-blue)
+![Next.js](https://img.shields.io/badge/web-Next.js%2016-black)
 ![Pydantic](https://img.shields.io/badge/contracts-pydantic%20v2-blueviolet)
 ![Whisper](https://img.shields.io/badge/speech-faster--whisper-green)
 ![FFmpeg](https://img.shields.io/badge/video-FFmpeg-orange)
 ![Status](https://img.shields.io/badge/status-in%20development-yellow)
 
-Final year project by Rameen Arshad, Adina Fatima and Muhammad Ahmad
+[What it makes](#what-it-makes) | [How it works](#how-it-works) | [Status](#status) | [Quick start](#quick-start) | [Modules](#run-one-module) | [Contracts](#contracts) | [Team](#team)
 
-[Overview](#overview) | [Pipeline](#pipeline) | [Status](#status) | [Quick start](#quick-start) | [Contracts](#contracts) | [Team workflow](#team-workflow)
+<img src="docs/images/landing.webp" alt="Kairos home page with the buttons Upload a Video and Try Product Photos" width="820">
 
 </div>
 
----
+## Why
 
-## Overview
+A content agency gets the same things from every client each week: a long recording, some product photos and a page of notes. Each platform needs a different format, so one person cuts, crops, designs and writes all day, usually in several tools. Creators and small sellers do the same work alone.
 
-Kairos takes a long video, finds the moments worth sharing and turns them into short vertical clips with captions. The work is split into three layers that talk to each other only through JSON files with a fixed format. This lets the three of us build in parallel without blocking each other.
+Kairos puts that work in one place. It also shows **why** it picked a clip: every clip has rubric scores and written reasons, and the total score is calculated in code, not by the language model.
 
-## Pipeline
+Kairos makes the posts. You check them, download them and publish them yourself.
+
+## What it makes
+
+| You give | You get |
+|---|---|
+| A long video (MP4, MOV, MKV or WebM) | Up to 10 ranked clips, each with a title, a hook, a caption, scores and reasons |
+| One product photo or app screenshot | Three styled images: food, beauty, clothing, mobile app or web app |
+| A topic with key points, or rough notes | A carousel as one PDF and one PNG per slide (1080 x 1350) |
+
+### Product shot styles
+
+| Beauty | Clothing | Food | Mobile app | Web app |
+|:---:|:---:|:---:|:---:|:---:|
+| <img src="web/public/product-templates/beauty.webp" alt="Beauty style: a serum bottle on a teal set" width="150"> | <img src="web/public/product-templates/fashion.webp" alt="Clothing style: a striped shirt on a plain background" width="150"> | <img src="web/public/product-templates/food.webp" alt="Food style: a candy pack on a purple set" width="150"> | <img src="web/public/product-templates/mobile.webp" alt="Mobile app style: three phones on a dark stand" width="150"> | <img src="web/public/product-templates/web.webp" alt="Web app style: a laptop on a stone ledge" width="150"> |
+
+### Carousel themes
+
+| Editorial | Midnight | Notebook | Bold |
+|:---:|:---:|:---:|:---:|
+| <img src="web/public/carousel-themes/editorial.webp" alt="Editorial carousel theme" width="180"> | <img src="web/public/carousel-themes/midnight.webp" alt="Midnight carousel theme" width="180"> | <img src="web/public/carousel-themes/notebook.webp" alt="Notebook carousel theme" width="180"> | <img src="web/public/carousel-themes/bold.webp" alt="Bold carousel theme" width="180"> |
+
+<details>
+<summary>The carousel form in the app</summary>
+<br>
+<img src="docs/images/carousel-form.webp" alt="Step 1 of the carousel form, where the user picks a design theme" width="820">
+</details>
+
+## How it works
 
 ```mermaid
 flowchart LR
-    A[Long video] --> B[Understanding]
-    B -->|understanding.json| C[Decision]
-    C -->|clips.json| D[Render]
-    D --> E[Short clips]
+    V[Long video] --> U[Understanding]
+    U -->|understanding.json| D[Decision]
+    D -->|clips.json| R[Render]
+    R --> C[Short clips]
+    P[Product photo] --> PR[Product]
+    PR --> I[Three images]
+    N[Topic or notes] --> CA[Carousel]
+    CA --> S[PDF and PNG slides]
 ```
 
-| Layer | What it does | Owner |
-|---|---|---|
-| Understanding | Reads the video, transcribes speech, picks an analysis route and labels the genre | Rameen |
-| Decision | Finds the best moments, scores them and ranks them | Ahmad |
-| Render | Cuts the clips, crops to vertical and adds captions | Adina |
+The modules talk to each other only through JSON files with a fixed format, so each person can build and test a module alone.
 
-### Inside the understanding layer
-
-```mermaid
-flowchart LR
-    V[Video] --> I[Ingest]
-    I --> S[Speech to text]
-    S --> R{Router}
-    R -->|clear speech| T[Transcript route]
-    R -->|little speech| X[Vision route]
-    R -->|partial speech| M[Both routes merged]
-    T --> G[Genre]
-    X --> G
-    M --> G
-    G --> U[understanding.json]
-```
-
-The router uses speech_ratio, asr_confidence and words per minute:
+**Understanding** transcribes the speech with a time for every word. A router then measures how much clear speech there is and chooses what to use:
 
 | Route | When | What is used |
 |---|---|---|
@@ -62,45 +77,93 @@ The router uses speech_ratio, asr_confidence and words per minute:
 | vision | little or no speech | frame descriptions from a vision model |
 | both | partial speech | transcript and frame descriptions merged |
 
-The thresholds are placeholders in `understanding/config.py` and will be tuned from our test videos.
+**Decision** reads the transcript in windows, proposes clips and moves each start and end to a sentence edge. It scores every clip on hook, self-containment, emotional peak, pacing, retention risk and genre fit. It removes duplicates, then compares the best clips in pairs, in both orders, to set the final rank.
+
+**Product** sends the photo to an image model as a reference, with an instruction to keep the product unchanged. For clothing it also reads the printed text with OCR.
+
+**Carousel** measures every slide before export. If text does not fit, it makes the text smaller in steps. If a problem remains, it exports nothing.
 
 ## Status
 
+Updated 14 December 2026.
+
 | Part | Status |
 |---|---|
-| Contracts and fake fixtures | Done |
-| Ingest (ffprobe and FFmpeg) | Done |
-| Speech to text (faster-whisper, cached) | Done |
-| Router | Working, thresholds still to tune |
-| Vision path (frame sampling and gemini-2.5-flash-lite via OpenRouter, cached) | Done |
-| Genre classifier (gemini-2.5-flash-lite via OpenRouter, cached, falls back to `unknown`) | Done |
-| Shot boundaries | Not started |
-| Decision | In progress |
-| Render | In progress |
-| API and web | Not started |
+| Ingest, speech to text and router | Done. Router limits still need tuning on more videos |
+| Clip selection, scoring and ranking | Done. Not yet measured against human ratings |
+| Product shots | Done. Automatic check of the result is planned |
+| Carousels | Done. Carousel from a processed video is planned |
+| Web app with local runner | Done. Jobs are lost when the server restarts |
+| Vision route and genre label | Done on `rameen/vision-genre` (gemini-2.5-flash-lite via OpenRouter, cached). Shot detection in progress |
+| Render: vertical crop, captions, thumbnails | Planned. The web app cuts plain clips for now |
+| API, shared job queue and database | Planned |
 
 ## Quick start
 
-You need Python 3.12 and FFmpeg (ffmpeg and ffprobe on your PATH). Commands are for Windows PowerShell.
+Commands are for Windows PowerShell.
+
+### See the app in two minutes
+
+You need [Node.js](https://nodejs.org) only. The app starts with sample data and needs no key. The sample videos have text and scores but no moving picture.
 
 ```powershell
 git clone https://github.com/raminionn/Kairos.git
-cd Kairos
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-copy .env.example .env
+cd Kairos\web
+npm install
+npm run dev
 ```
 
-The first speech to text run downloads the Whisper small model (about 480 MB, one time).
+Open http://localhost:3000.
 
-Put a video in `data/videos/` and run:
+### Run it on your own files
+
+You also need [uv](https://docs.astral.sh/uv/), FFmpeg (`ffmpeg` and `ffprobe` on your PATH) and an [OpenRouter](https://openrouter.ai) key.
+
+1. From the repo root, install the Python parts. uv gets Python 3.12 for you.
+
+   ```powershell
+   uv sync --extra product
+   uv pip install -r requirements.txt -r carousel/requirements.txt
+   .\.venv\Scripts\Activate.ps1
+   python -m playwright install chromium
+   copy .env.example .env
+   ```
+
+   Food, beauty and clothing shots cut the product out of the photo with a local model. For them, use `uv sync --extra product --extra gpu` as the first line. It downloads PyTorch, which is several GB.
+
+2. Put your key in `.env` as `OPENROUTER_API_KEY`. The other keys in that file are not used now.
+
+3. Create `web/.env.local` with this text:
+
+   ```ini
+   KAIROS_LOCAL=1
+   KAIROS_ASR_MODEL=base
+   ```
+
+4. Start the app again with `npm run dev` in `web`.
+
+The first video downloads the Whisper model one time. Transcript text and product images go to the AI provider through OpenRouter, so do not upload private material.
+
+## Run one module
+
+Run these from the repo root with the virtual environment active.
 
 ```powershell
+# video to understanding.json, in data/work/my_video/
 python -m understanding.run data/videos/my_video.mp4
+
+# understanding.json to ranked clips
+python -m decision data/work/my_video/understanding.json clips.json
+
+# product photo to three images
+python -m product request.json result.json
+
+# brief to carousel
+cd carousel
+python -m kairos_carousel --brief examples/brief_northfield.json --out out
 ```
 
-This writes `data/work/my_video/understanding.json` and `media.json` next to it. The vision path and the genre classifier call OpenRouter, so put your key in `.env` as `OPENROUTER_API_KEY`.
+`fixtures/product.request.json` shows the product request format. [carousel/README.md](carousel/README.md) has the full carousel guide.
 
 ### Costs and safety
 
@@ -112,55 +175,63 @@ This writes `data/work/my_video/understanding.json` and `media.json` next to it.
 - If the genre call fails, genre is `unknown` with a warning. If vision fails on the both route, the output uses the transcript only with a warning. If vision fails on the vision route, the run stops with an error and exit code 1.
 - The key is only read from `.env` and is never printed. Tests never call the API.
 
-Route report over every video in `data/videos/` (writes `scratch/route_report.csv`):
+### Tests
+
+The tests use no API key and make no paid calls.
 
 ```powershell
-python -m eval.route_report
-```
-
-Run the tests (no models, no API calls, no key needed):
-
-```powershell
-python -m pytest contracts understanding -q
+python -m pytest -q --ignore=carousel    # from the repo root
+cd carousel; python -m pytest -q         # carousel has its own folder
+cd ..\web; npx vitest run                # web app
 ```
 
 ## Contracts
 
 | File | What it holds | Written by |
 |---|---|---|
-| media.json | Facts about the source video: size, duration, fps, rotation and the extracted audio file | Ingest |
-| understanding.json | Transcript, route, genre and segments | Understanding layer |
+| `media.json` | Size, duration, frame rate, rotation and the extracted audio file | Understanding |
+| `understanding.json` | Transcript, route, genre and segments | Understanding |
+| `clips.json` | Ranked clips with times, scores, reasons and text | Decision |
+| `product.request.json`, `product.result.json` | Category, photos and the images made from them | Web app, Product |
 
 Rules for every file:
 
 - Paths are relative to the repo root and use forward slashes.
 - Unknown fields are rejected, so a typo fails loudly.
-- `rotation` is the clockwise degrees needed to turn the frame upright.
-- `genre` must be one of: talk, lecture, vlog, gaming, cooking, other, unknown. The list lives only in `contracts/genres.py`.
+- `genre` is one of: talk, lecture, vlog, gaming, cooking, other, unknown. The list is in `contracts/genres.py`.
 
-Small fake example files for each contract are in `fixtures/`.
+`fixtures/` has a small fake example of each contract.
 
 ## Folders
 
 ```text
-contracts/    file formats passed between layers, with validation
-fixtures/     fake example files for each contract
-understanding/ ingest, speech to text, router, vision path, genre
-decision/     clip selection, scoring, ranking
-render/       cutting, vertical crop, captions
-api/          backend, job queue, database
-web/          frontend
-eval/         evaluation scripts
+contracts/      file formats between modules, with validation
+understanding/  ingest, speech to text, router, vision route, genre
+decision/       clip selection, scoring, ranking
+product/        product shots and their templates
+carousel/       carousel themes, layout checks, export
+render/         vertical crop, captions (planned)
+api/            job queue and database (planned)
+web/            web app, sample data and local runner
+eval/           evaluation scripts
+fixtures/       fake example files for each contract
+docs/           design specs, plans and images
 ```
 
-The folders `data/`, `scratch/` and `docs/` are local only and are not in Git. Generated files go under `data/` (work files in `data/work/<video_id>/` and caches in `data/cache/asr/`, `data/cache/vision/` and `data/cache/genre/`).
+Generated files go to `data/`, which is not in Git (work files in `data/work/<video_id>/`, caches in `data/cache/asr/`, `data/cache/vision/` and `data/cache/genre/`).
 
-## Team workflow
+## Team
 
-- `main` is protected. Nothing goes in without a pull request and one approval from another teammate.
-- Each person works on their own branch: `rameen/understanding`, `ahmad/decision`, `adina/render`.
-- Push to your branch as often as you like. Open a pull request when a piece of work is ready for review.
+Final year project by three students.
 
-## Screenshots
+| Person | Works on |
+|---|---|
+| Rameen Arshad | Understanding |
+| Muhammad Ahmad | Decision, product, web app |
+| Adina Fatima | Render, carousel, API |
 
-Coming soon.
+### Workflow
+
+- `main` is protected. Every change needs a pull request and one approval from another teammate.
+- One feature, one branch, one pull request.
+- A change to `contracts/`, `fixtures/` or `shared/` needs a review from all three of us.

@@ -7,6 +7,7 @@ import { extname, join, resolve } from "node:path";
 import type { Category, Job, JobKind, Output } from "@/lib/api-types";
 import { createJob, setLocalHooks } from "@/mock/store";
 import { pointRows, productExtras } from "@/mock/validate";
+import { apiJobOutputs, apiJobState } from "./api-bridge";
 import { carouselBrief, clipOutputs, runStatus, safeJobFile, understandingMeta } from "./local";
 
 export const LOCAL = process.env.KAIROS_LOCAL === "1";
@@ -24,6 +25,7 @@ const readJson = (path: string | null) => (path && existsSync(path) ? JSON.parse
 
 setLocalHooks({
   state(job) {
+    if (job.input?.api) return apiJobState(job);
     const run = runs.get(job.id);
     if (!run) return undefined;
     const { status, error } = runStatus({
@@ -33,6 +35,7 @@ setLocalHooks({
     return { status, error, stage: status === "running" ? (run.stage ?? STAGE[run.kind]) : null, progress: status === "running" ? 50 : status === "done" ? 100 : 0 };
   },
   outputs(job): Output[] {
+    if (job.input?.api) return apiJobOutputs(job);
     const run = runs.get(job.id);
     if (!run) return [];
     if (run.kind === "video") {
@@ -71,15 +74,16 @@ function ffmpeg(args: string[], out: string): Promise<void> {
  *  Rewrite it with the index first. Copies the streams, no re-encode. */
 const faststart = (path: string) => ffmpeg(["-i", path, "-c", "copy", "-movflags", "+faststart"], path);
 
-/** Temporary until render/ exists: cut each clip into clips/<id>.mp4 so players and Download get only the clip.
- *  Horizontal, no captions. A clip that fails to cut falls back to the source video with #t=start,end. */
-async function cutClips(dir: string, source: string) {
-  const clips: { id: string; start: number; end: number }[] = readJson(join(dir, "clips.json"))?.clips ?? [];
-  await mkdir(join(dir, "clips"), { recursive: true });
-  for (const c of clips) {
-    await ffmpeg(["-ss", String(c.start), "-to", String(c.end), "-i", join(dir, source),
-      "-c:v", "libx264", "-preset", "ultrafast", "-crf", "23", "-c:a", "aac", "-movflags", "+faststart"], join(dir, "clips", `${c.id}.mp4`));
-  }
+/** Renders each clip in clips.json into clips/<id>.mp4 (1080x1920) and clips/<id>.jpg with the render module.
+ *  Never throws: a clip that fails to render has no file, so it falls back to the source video with #t=start,end. */
+function renderClips(dir: string, source: string): Promise<void> {
+  return new Promise((done) => {
+    const p = spawn(PYTHON, ["-m", "render", join(dir, "clips.json"), dir, "--source", join(dir, source)],
+      { cwd: REPO, windowsHide: true, env: { ...process.env, PYTHONIOENCODING: "utf-8" } });
+    p.stderr.on("data", (d: Buffer) => console.error(`[render] ${d.toString().trim()}`));
+    p.on("error", () => done());
+    p.on("close", () => done());
+  });
 }
 
 /** Starts a real run. Returns the new job, or an error message for the user. */
@@ -139,7 +143,7 @@ export async function startLocalJob(kind: JobKind, form: FormData, input: Record
     next.on("error", (e) => { run.stderr += `
 ${e.message}`; run.exitCode = -1; });
     next.on("close", async (c) => {
-      if (c === 0) { run.stage = "cutting clips"; await cutClips(dir, source); }
+      if (c === 0) { run.stage = "cutting clips"; await renderClips(dir, source); }
       run.exitCode = c ?? -1;
     });
   });
