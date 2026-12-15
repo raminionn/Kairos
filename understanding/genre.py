@@ -172,5 +172,8 @@ def classify_genre(segments: List[Segment], duration: float, settings: GenreSett
         result = parse_response(call_llm(prompt, settings, client))
     except (OpenRouterError, ValueError) as e:
         return fallback(str(e).splitlines()[0])  # failures are not cached
-    save_cached_genre(key, result)
+    try:
+        save_cached_genre(key, result)
+    except OSError as e:  # a failed cache write must not lose a paid result
+        print(f"WARNING   could not save the genre cache, the next run will call the API again: {e}", file=sys.stderr)
     return result
