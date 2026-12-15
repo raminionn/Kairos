@@ -9,7 +9,9 @@ import hashlib
 import json
 import os
 import subprocess
+import sys
 import threading
+from contextlib import suppress
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -140,8 +142,13 @@ def load_cached_description(key: str) -> Optional[str]:
 def save_cached_description(key: str, description: str) -> None:
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
     tmp = CACHE_DIR / f"{key}.tmp"
-    tmp.write_text(json.dumps({"description": description}), encoding="utf-8")
-    os.replace(tmp, CACHE_DIR / f"{key}.json")
+    try:
+        tmp.write_text(json.dumps({"description": description}), encoding="utf-8")
+        os.replace(tmp, CACHE_DIR / f"{key}.json")
+    except OSError:
+        with suppress(OSError):
+            tmp.unlink(missing_ok=True)
+        raise
 
 
 def describe_frame_cached(frame: Frame, video_sha256: str, settings: VisionSettings, client: httpx.Client) -> str:
@@ -150,7 +157,10 @@ def describe_frame_cached(frame: Frame, video_sha256: str, settings: VisionSetti
     if cached is not None:
         return cached
     description = describe_frame(frame, settings, client)
-    save_cached_description(key, description)
+    try:
+        save_cached_description(key, description)
+    except OSError as e:  # a failed cache write must not lose a paid result or stop the other frames
+        print(f"WARNING   could not save the vision cache for frame {frame.time:.1f} s: {e}", file=sys.stderr)
     return description
 
 

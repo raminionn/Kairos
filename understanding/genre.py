@@ -9,6 +9,7 @@ import hashlib
 import json
 import os
 import sys
+from contextlib import suppress
 from dataclasses import dataclass
 from typing import Dict, List, Optional, Sequence
 
@@ -143,8 +144,13 @@ def load_cached_genre(key: str) -> Optional[GenreResult]:
 def save_cached_genre(key: str, result: GenreResult) -> None:
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
     tmp = CACHE_DIR / f"{key}.tmp"
-    tmp.write_text(json.dumps({"genre": result.genre, "confidence": result.confidence}), encoding="utf-8")
-    os.replace(tmp, CACHE_DIR / f"{key}.json")
+    try:
+        tmp.write_text(json.dumps({"genre": result.genre, "confidence": result.confidence}), encoding="utf-8")
+        os.replace(tmp, CACHE_DIR / f"{key}.json")
+    except OSError:
+        with suppress(OSError):
+            tmp.unlink(missing_ok=True)
+        raise
 
 
 def estimate_cost(settings: GenreSettings = GENRE) -> float:
