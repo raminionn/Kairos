@@ -6,6 +6,7 @@ import type { NextRequest } from "next/server";
 import { resolveMockFile } from "@/mock/media";
 import { byteRange } from "@/local/local";
 import { readLocalFile } from "@/local/runner";
+import { apiFile } from "@/local/api-bridge";
 
 let cover: string | undefined;
 async function coverDataUri() {
@@ -17,7 +18,9 @@ async function coverDataUri() {
 export async function GET(req: NextRequest, ctx: RouteContext<"/api/mock/files/[job]/[...path]">) {
   const { job, path: parts } = await ctx.params;
   const path = parts.join("/");
-  const real = readLocalFile(job, path);
+  const bridged = await apiFile(job, path, req);
+  if (bridged instanceof Response) return bridged;
+  const real = bridged ?? readLocalFile(job, path);
   if (real) {
     // Stream only the bytes asked for, so the player can seek in large videos without reading the whole file.
     const range = byteRange(req.headers.get("range"), real.size);

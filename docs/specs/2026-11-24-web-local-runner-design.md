@@ -46,3 +46,17 @@ Use the real Python stages from the UI now, before Adina's `api/` exists, on Ahm
 
 ## Left to the builder
 Process bookkeeping details, the transcript panel layout.
+
+## API bridge (added 2026-12-15)
+Video jobs can run on Adina's FastAPI app (`api/`) instead of the CLIs. The UI is unchanged.
+- Switch: `KAIROS_API_URL=http://127.0.0.1:8000` in `web/.env.local`. It wins over `KAIROS_LOCAL` for video;
+  product and carousel still use the local runner or the mock.
+- Start the API from the repo root: `uvicorn api.app:app --port 8000`, then `npm run dev` in `web/`.
+- Upload is saved to `data/uploads/<uuid>/source.<ext>`; the web server sends that path to `POST /jobs`.
+- Status, stage and progress come from `GET /jobs/{id}`. Clips come from `GET /jobs/{id}/results`;
+  clip videos and thumbnails stream through `/files/<job>/clips/...` from `GET /jobs/{id}/clips/{name}`.
+- Titles, scores and the transcript are read from `jobs/<api id>/clips.json` and `understanding.json`
+  (`KAIROS_API_JOBS` to override), because the API does not return them yet. Both servers must run on the
+  same machine. Asking Adina for an endpoint that returns them would remove this.
+- The API keeps jobs in memory: after it restarts, open jobs show "The API restarted and lost this job."
+- Code: `web/local/api-bridge.ts` (I/O), `web/local/api-map.ts` (pure mapping, tested).
