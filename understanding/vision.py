@@ -25,6 +25,10 @@ FRAME_PROMPT = (
 FRAME_MAX_TOKENS = 80  # one sentence; also caps the cost of a runaway reply
 
 
+class VisionError(Exception):
+    """The vision path could not describe the video (no frames, API failure, missing key)."""
+
+
 @dataclass(frozen=True)
 class Frame:
     time: float  # seconds from the start of the video
