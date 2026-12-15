@@ -6,6 +6,8 @@ import pytest
 
 import understanding.run as run_module
 from contracts import MediaInfo, Segment, Shot, Understanding, Word, load_json
+from contracts.faces import FaceBox, Faces, FaceSample
+from understanding import faces as faces_module
 from understanding.asr import ASRResult
 from understanding.genre import GenreResult
 from understanding.router import RouteDecision
@@ -27,10 +29,16 @@ GENRE = GenreResult("talk", 0.8)
 SHOTS = [Shot(start=0.0, end=4.0), Shot(start=4.0, end=10.0)]
 
 
+FACES = Faces(video_id="t1", duration=10.0, width=640, height=360, sample_rate=2.0,
+              samples=[FaceSample(t=0.0, faces=[FaceBox(x=0.4, y=0.2, w=0.1, h=0.3, score=0.9)]),
+                       FaceSample(t=0.5, faces=[])])
+
+
 @pytest.fixture(autouse=True)
 def fake_shots(monkeypatch):
-    """No FFmpeg in these tests: the fake videos do not exist."""
+    """No FFmpeg and no OpenCV in these tests: the fake videos do not exist."""
     monkeypatch.setattr(run_module, "detect_shots", lambda src, duration: SHOTS)
+    monkeypatch.setattr(faces_module, "detect_faces", lambda media: FACES)
 
 
 def build(route, vision=None):
@@ -218,3 +226,43 @@ def test_any_vision_error_on_vision_route_exits_1(tmp_path, monkeypatch, capsys,
     assert e.value.code == 1
     assert "error: the vision route needs frame descriptions" in capsys.readouterr().err
     assert not (tmp_path / "understanding.json").exists()
+
+
+def run_ok(tmp_path, monkeypatch):
+    monkeypatch.setattr(run_module, "ingest", lambda video, video_id=None: MEDIA)
+    monkeypatch.setattr(run_module, "transcribe", lambda media: ASR)
+    monkeypatch.setattr(run_module, "describe_video", lambda media: VISION)
+    monkeypatch.setattr(run_module, "classify_genre", lambda segments, duration: GENRE)
+    return run_module.run(Path("unused.mp4"), out_dir=tmp_path)
+
+
+def test_faces_json_is_written_next_to_understanding_json(tmp_path, monkeypatch, capsys):
+    out = run_ok(tmp_path, monkeypatch)
+    assert load_json(Faces, out.with_name("faces.json")) == FACES
+    assert "faces     2 samples, 1 with a face" in capsys.readouterr().out
+
+
+def test_face_failure_gives_empty_faces_json_and_a_warning(tmp_path, monkeypatch, capsys):
+    def broken(media):
+        raise subprocess.CalledProcessError(1, "ffmpeg", stderr="Invalid data found")
+    monkeypatch.setattr(faces_module, "detect_faces", broken)
+    out = run_ok(tmp_path, monkeypatch)
+    faces = load_json(Faces, out.with_name("faces.json"))
+    assert faces.samples == [] and (faces.width, faces.height, faces.video_id) == (640, 360, "t1")
+    assert "WARNING   face detection failed" in capsys.readouterr().err
+    assert load_json(Understanding, out).video_id == "t1"  # the rest of the run is unaffected
+
+
+def test_missing_opencv_only_loses_faces(tmp_path, monkeypatch, capsys):
+    monkeypatch.setitem(sys.modules, "understanding.faces", None)  # import now fails like a missing cv2
+    out = run_ok(tmp_path, monkeypatch)
+    assert load_json(Faces, out.with_name("faces.json")).samples == []
+    assert "WARNING   face detection failed" in capsys.readouterr().err
+
+
+def test_failed_run_removes_the_old_faces_json(tmp_path, monkeypatch):
+    fake_stages(monkeypatch, ASR)  # vision route with failing vision
+    (tmp_path / "faces.json").write_text("{}")
+    with pytest.raises(run_module.RunError):
+        run_module.run(Path("unused.mp4"), out_dir=tmp_path)
+    assert not (tmp_path / "faces.json").exists()
