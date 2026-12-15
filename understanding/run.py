@@ -5,9 +5,13 @@
 Runs ingest, ASR, the router, the vision path (vision/both routes) and the genre classifier,
 then writes data/work/<video_id>/understanding.json. While the vision path or the genre
 classifier is still a stub, a STUB line is printed for it.
+
+If the vision path fails: on the both route the run continues with the transcript only and
+prints a warning; on the vision route it stops with exit code 1 and writes no understanding.json.
 """
 
 import argparse
+import sys
 from pathlib import Path
 from typing import List, Optional
 
@@ -18,7 +22,11 @@ from understanding.genre import GenreResult, classify_genre
 from understanding.ingest import ingest
 from understanding.openrouter import reset_usage, usage
 from understanding.router import RouteDecision, choose_route, words_per_minute
-from understanding.vision import VisionResult, describe_video, estimate_cost, merge_segments
+from understanding.vision import VisionError, VisionResult, describe_video, estimate_cost, merge_segments
+
+
+class RunError(Exception):
+    """The run cannot produce a useful understanding.json."""
 
 
 def segments_for_route(route: str, asr: ASRResult, vision: Optional[VisionResult]) -> List[Segment]:
@@ -81,6 +89,18 @@ def print_dry_run(media: MediaInfo, decision: RouteDecision) -> None:
           f" (about {VISION.est_tokens_in_per_frame} tokens in, {VISION.est_tokens_out_per_frame} out per frame)")
 
 
+def run_vision(media: MediaInfo, route: str) -> Optional[VisionResult]:
+    if route not in ("vision", "both"):
+        return None
+    try:
+        return describe_video(media)
+    except VisionError as e:
+        if route == "vision":
+            raise RunError(f"the vision route needs frame descriptions, but the vision path failed: {e}") from e
+        print(f"WARNING   vision path failed, continuing with the transcript only: {e}", file=sys.stderr)
+        return None
+
+
 def print_usage() -> None:
     used = usage()
     print(f"api       {used.calls} calls, {used.prompt_tokens} tokens in, {used.completion_tokens} tokens out")
@@ -96,12 +116,13 @@ def run(video: Path, video_id: Optional[str] = None, out_dir: Optional[Path] = N
     if dry_run:
         print_dry_run(media, decision)
         return None
-    vision = describe_video(media) if decision.route in ("vision", "both") else None
+    out_path = Path(out_dir or WORK_DIR / media.video_id) / "understanding.json"
+    out_path.unlink(missing_ok=True)  # a failed run must not leave the last run's file behind
+    vision = run_vision(media, decision.route)
     segments = segments_for_route(decision.route, asr, vision)
     genre = classify_genre(segments, media.duration)
     understanding = build_understanding(media, asr, decision, segments, genre)
 
-    out_path = Path(out_dir or WORK_DIR / media.video_id) / "understanding.json"
     save_json(understanding, out_path)
     save_json(media, out_path.with_name("media.json"))  # decision and render look for it next to understanding.json
 
@@ -131,7 +152,12 @@ def main() -> None:
     parser.add_argument("--out", type=Path, default=None, help="output folder (default data/work/<video_id>)")
     parser.add_argument("--dry-run", action="store_true", help="show frames and estimated cost, call no API")
     args = parser.parse_args()
-    run(args.video, args.video_id, args.out, args.dry_run)
+    try:
+        run(args.video, args.video_id, args.out, args.dry_run)
+    except RunError as e:
+        print(f"error: {e}", file=sys.stderr)
+        print_usage()
+        sys.exit(1)
 
 
 if __name__ == "__main__":

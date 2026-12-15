@@ -1,6 +1,8 @@
 import sys
 from pathlib import Path
 
+import pytest
+
 import understanding.run as run_module
 from contracts import MediaInfo, Segment, Understanding, Word, load_json
 from understanding.asr import ASRResult
@@ -95,3 +97,46 @@ def test_run_prints_api_usage_for_this_run_only(tmp_path, monkeypatch, capsys):
     run_module.run(Path("unused.mp4"), out_dir=tmp_path)
     assert "api       3 calls, 0 tokens in, 0 tokens out" in capsys.readouterr().out
     openrouter.reset_usage()
+
+
+ASR_BOTH = ASRResult(  # 10 words in 10 s = 60 wpm, between the vision and transcript limits
+    duration=10.0, speech_ratio=0.9, asr_confidence=0.9,
+    words=[Word(w=f"w{i}", start=float(i), end=i + 0.5) for i in range(10)],
+    segments=[Segment(start=0.0, end=9.5, text="ten words")],
+)
+
+
+def failing_vision(media):
+    raise run_module.VisionError("OpenRouter error 402: no credits")
+
+
+def fake_stages(monkeypatch, asr):
+    monkeypatch.setattr(run_module, "ingest", lambda video, video_id=None: MEDIA)
+    monkeypatch.setattr(run_module, "transcribe", lambda media: asr)
+    monkeypatch.setattr(run_module, "describe_video", failing_vision)
+
+
+def test_both_route_falls_back_to_transcript_with_a_warning(tmp_path, monkeypatch, capsys):
+    fake_stages(monkeypatch, ASR_BOTH)
+    u = load_json(Understanding, run_module.run(Path("unused.mp4"), out_dir=tmp_path))
+    assert u.route == "both" and [(s.text, s.visual) for s in u.segments] == [("ten words", None)]
+    assert "WARNING   vision path failed" in capsys.readouterr().err
+
+
+def test_vision_route_failure_stops_and_leaves_no_file(tmp_path, monkeypatch):
+    fake_stages(monkeypatch, ASR)
+    (tmp_path / "understanding.json").write_text("{}")  # left over from an earlier run
+    with pytest.raises(run_module.RunError, match="vision route needs frame descriptions"):
+        run_module.run(Path("unused.mp4"), out_dir=tmp_path)
+    assert not (tmp_path / "understanding.json").exists()
+
+
+def test_main_exits_1_with_error_and_usage(tmp_path, monkeypatch, capsys):
+    fake_stages(monkeypatch, ASR)
+    monkeypatch.setattr(sys, "argv", ["understanding.run", "unused.mp4", "--out", str(tmp_path)])
+    with pytest.raises(SystemExit) as e:
+        run_module.main()
+    assert e.value.code == 1
+    out, err = capsys.readouterr()
+    assert "error: the vision route needs frame descriptions" in err and "402" in err
+    assert "api       0 calls" in out
