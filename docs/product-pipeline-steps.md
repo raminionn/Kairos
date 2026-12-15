@@ -47,14 +47,14 @@ No mask or OCR. The screenshots are placed on a layout sheet, then sent with the
 
 Photo held by a hand on a wooden hanger, with clutter on both sides.
 
-<!-- Add the files from data/debug/rm/debug/ to docs/images/pipeline/rm/ -->
+Run on Dec 15, 2026 with `--debug`.
 
 | Step | Output |
 |------|--------|
-| 1 Source | ![](images/pipeline/rm/photo0_1_source.png) |
-| 2 Raw mask | ![](images/pipeline/rm/photo0_2_mask_raw.png) |
-| 3 Clean mask | ![](images/pipeline/rm/photo0_3_mask_clean.png) |
-| 4 Cutout | ![](images/pipeline/rm/photo0_4_cutout.png) |
-| 5 Print text | ![](images/pipeline/rm/photo0_5_text.png) |
-| 7 Front shot | ![](images/pipeline/rm/v1.png) |
-| 7 Close-up | ![](images/pipeline/rm/v3.png) |
+| 1 Source | ![](images/pipeline/rm/photo0_1_source.jpg) |
+| 2 Raw mask | ![](images/pipeline/rm/photo0_2_mask_raw.jpg) |
+| 3 Clean mask | ![](images/pipeline/rm/photo0_3_mask_clean.jpg) |
+| 4 Cutout | ![](images/pipeline/rm/photo0_4_cutout.jpg) |
+| 5 Print text | ![](images/pipeline/rm/photo0_5_text.jpg) |
+| 7 Front shot | ![](images/pipeline/rm/v1.jpg) |
+| 7 Close-up | ![](images/pipeline/rm/v3.jpg) |
