@@ -41,6 +41,11 @@ class VisionSettings:
     max_frames: int = 120  # caps the number of VLM calls per video; KAIROS_VISION_MAX_FRAMES overrides it
     max_width: int = 768  # frames are scaled down to this width before sending
     model: str = "google/gemini-2.5-flash-lite"  # OpenRouter vision model, about $0.015 per 10 min video
+    # For the --dry-run estimate only. Prices are OpenRouter's for the model above (checked 2026-12-14).
+    price_in_per_mtok: float = 0.10  # dollars per 1M input tokens
+    price_out_per_mtok: float = 0.40  # dollars per 1M output tokens
+    est_tokens_in_per_frame: int = 1000  # one 768 px frame plus the prompt
+    est_tokens_out_per_frame: int = 50  # one sentence
 
 
 @dataclass(frozen=True)

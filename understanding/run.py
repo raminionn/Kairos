@@ -13,11 +13,11 @@ from typing import List, Optional
 
 from contracts import MediaInfo, Segment, Understanding, Word, save_json
 from understanding.asr import ASRResult, transcribe
-from understanding.config import REPO_ROOT, WORK_DIR
+from understanding.config import REPO_ROOT, VISION, WORK_DIR
 from understanding.genre import GenreResult, classify_genre
 from understanding.ingest import ingest
 from understanding.router import RouteDecision, choose_route, words_per_minute
-from understanding.vision import VisionResult, describe_video, merge_segments
+from understanding.vision import VisionResult, describe_video, estimate_cost, merge_segments
 
 
 def segments_for_route(route: str, asr: ASRResult, vision: Optional[VisionResult]) -> List[Segment]:
@@ -66,11 +66,29 @@ def stub_notes(route: str, vision: Optional[VisionResult], genre: GenreResult) -
     return notes
 
 
-def run(video: Path, video_id: Optional[str] = None, out_dir: Optional[Path] = None) -> Path:
+def print_dry_run(media: MediaInfo, decision: RouteDecision) -> None:
+    print("DRY RUN   no API calls made, no understanding.json written")
+    print(f"video_id  {media.video_id} ({media.duration:.1f} s)")
+    print(f"route     {decision.route} ({decision.reason})")
+    if decision.route == "transcript":
+        print("frames    0 (transcript route: the vision path is not used)")
+        return
+    frames, dollars = estimate_cost(media.duration, VISION)
+    spacing = media.duration / frames if frames >= VISION.max_frames else VISION.frame_interval_s
+    print(f"frames    {frames} (one every {spacing:.1f} s, cap {VISION.max_frames})")
+    print(f"est cost  ${dollars:.4f} with {VISION.model}"
+          f" (about {VISION.est_tokens_in_per_frame} tokens in, {VISION.est_tokens_out_per_frame} out per frame)")
+
+
+def run(video: Path, video_id: Optional[str] = None, out_dir: Optional[Path] = None,
+        dry_run: bool = False) -> Optional[Path]:
     media = ingest(video, video_id)
     asr = transcribe(media)
     wpm = words_per_minute(len(asr.words), media.duration)
     decision = choose_route(asr.speech_ratio, asr.asr_confidence, wpm)
+    if dry_run:
+        print_dry_run(media, decision)
+        return None
     vision = describe_video(media) if decision.route in ("vision", "both") else None
     segments = segments_for_route(decision.route, asr, vision)
     genre = classify_genre(segments, media.duration)
@@ -103,8 +121,9 @@ def main() -> None:
     parser.add_argument("video", type=Path)
     parser.add_argument("--id", dest="video_id", default=None, help="override the video id")
     parser.add_argument("--out", type=Path, default=None, help="output folder (default data/work/<video_id>)")
+    parser.add_argument("--dry-run", action="store_true", help="show frames and estimated cost, call no API")
     args = parser.parse_args()
-    run(args.video, args.video_id, args.out)
+    run(args.video, args.video_id, args.out, args.dry_run)
 
 
 if __name__ == "__main__":

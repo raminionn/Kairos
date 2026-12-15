@@ -64,3 +64,17 @@ def test_stub_notes_only_for_stubs():
     assert stub_notes("both", VISION, GENRE) == []
     assert len(stub_notes("both", VisionResult(is_stub=True), GenreResult("unknown", 0.0, is_stub=True))) == 2
     assert len(stub_notes("transcript", None, GenreResult("unknown", 0.0, is_stub=True))) == 1
+
+
+def test_dry_run_calls_no_api_and_writes_nothing(tmp_path, monkeypatch, capsys):
+    def no_api(*args, **kwargs):
+        raise AssertionError("dry run must not call the API")
+
+    monkeypatch.setattr(run_module, "ingest", lambda video, video_id=None: MEDIA)
+    monkeypatch.setattr(run_module, "transcribe", lambda media: ASR)
+    monkeypatch.setattr(run_module, "describe_video", no_api)
+    monkeypatch.setattr(run_module, "classify_genre", no_api)
+    assert run_module.run(Path("unused.mp4"), out_dir=tmp_path, dry_run=True) is None
+    assert list(tmp_path.iterdir()) == []
+    out = capsys.readouterr().out
+    assert "DRY RUN" in out and "frames    2" in out and "est cost  $" in out
