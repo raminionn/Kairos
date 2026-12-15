@@ -44,3 +44,28 @@ def test_long_video_is_cut_to_the_budget_but_covers_start_and_end():
 
 def test_pick_lines_keeps_everything_that_fits():
     assert pick_lines(["a", "b", "c"], 100) == ["a", "b", "c"]
+
+
+def fits(lines, budget):
+    return sum(len(line) + 1 for line in lines) <= budget
+
+
+def test_a_single_line_over_the_budget_is_cut_to_fit():
+    picked = pick_lines(["[0s] " + "x" * 5000], 100)
+    assert picked and picked[0].startswith("[0s] xxx")
+    assert fits(picked, 100)
+
+
+def test_one_long_line_does_not_drop_the_rest():
+    lines = ["[0s] welcome back", "[5s] " + "y" * 5000, "[9s] see you next time"]
+    picked = pick_lines(lines, 100)
+    assert "[0s] welcome back" in picked and "[9s] see you next time" in picked
+    assert fits(picked, 100)
+
+
+def test_prompt_is_never_empty_when_there_is_text():
+    long_segment = [Segment(start=0.0, end=60.0, text="a very long monologue " * 400)]
+    prompt = build_prompt(long_segment, 60.0, settings=GenreSettings(max_prompt_chars=500))
+    body = prompt.split("start times:\n", 1)[1].split("\n\nReply", 1)[0]
+    assert body.startswith("[0s] a very long monologue")
+    assert len(body) <= 500

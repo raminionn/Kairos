@@ -54,17 +54,32 @@ def segment_line(segment: Segment) -> str:
     return f"[{segment.start:.0f}s] " + " ".join(parts)
 
 
+def cut_line(line: str, limit: int) -> str:
+    return line if len(line) <= limit else line[: max(0, limit - 3)] + "..."
+
+
 def pick_lines(lines: List[str], budget: int) -> List[str]:
-    """All lines if they fit; otherwise lines spread evenly over the whole video, within the budget."""
-    if sum(len(line) + 1 for line in lines) <= budget:
+    """All lines if they fit; otherwise lines spread evenly over the whole video, within the budget.
+    A line that is too long is cut (to half the budget, or the whole budget if it is the only line),
+    so one long line can never empty the prompt."""
+    if not lines or budget < 4:
+        return []
+    limit = budget - 1 if len(lines) == 1 else budget // 2 - 1
+    lines = [cut_line(line, limit) for line in lines]
+    size = [len(line) + 1 for line in lines]
+    if sum(size) <= budget:
         return lines
-    average = sum(len(line) + 1 for line in lines) / len(lines)
-    keep = max(1, int(budget // average))
+    keep = max(1, int(budget // (sum(size) / len(lines))))
     step = (len(lines) - 1) / max(1, keep - 1)
-    picked = [lines[round(i * step)] for i in range(keep)] if keep > 1 else [lines[0]]
-    while picked and sum(len(line) + 1 for line in picked) > budget:
+    picked = sorted({round(i * step) for i in range(keep)}) if keep > 1 else [0]
+    while len(picked) > 1 and sum(size[i] for i in picked) > budget:
         picked.pop(len(picked) // 2)  # drop from the middle, keep the start and the end
-    return picked
+    chosen, used = set(picked), sum(size[i] for i in picked)
+    for i in range(len(lines)):  # fill what is left of the budget
+        if i not in chosen and used + size[i] <= budget:
+            chosen.add(i)
+            used += size[i]
+    return [lines[i] for i in sorted(chosen)]
 
 
 def build_prompt(
