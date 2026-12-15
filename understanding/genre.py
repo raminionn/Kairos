@@ -132,6 +132,12 @@ def save_cached_genre(key: str, result: GenreResult) -> None:
     os.replace(tmp, CACHE_DIR / f"{key}.json")
 
 
+def estimate_cost(settings: GenreSettings = GENRE) -> float:
+    """Estimated dollars for the one genre call per video, without any API call."""
+    return (settings.est_tokens_in * settings.price_in_per_mtok
+            + settings.est_tokens_out * settings.price_out_per_mtok) / 1_000_000
+
+
 def fallback(reason: str) -> GenreResult:
     print(f"WARNING   genre classifier failed, using '{UNKNOWN_GENRE}': {reason}", file=sys.stderr)
     return GenreResult(genre=UNKNOWN_GENRE, confidence=0.0)

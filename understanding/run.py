@@ -17,8 +17,9 @@ from typing import List, Optional
 
 from contracts import MediaInfo, Segment, Understanding, Word, save_json
 from understanding.asr import ASRResult, transcribe
-from understanding.config import REPO_ROOT, VISION, WORK_DIR
+from understanding.config import GENRE, REPO_ROOT, VISION, WORK_DIR
 from understanding.genre import GenreResult, classify_genre
+from understanding.genre import estimate_cost as estimate_genre_cost
 from understanding.ingest import ingest
 from understanding.openrouter import reset_usage, usage
 from understanding.router import RouteDecision, choose_route, words_per_minute
@@ -79,14 +80,19 @@ def print_dry_run(media: MediaInfo, decision: RouteDecision) -> None:
     print("DRY RUN   no API calls made, no understanding.json written")
     print(f"video_id  {media.video_id} ({media.duration:.1f} s)")
     print(f"route     {decision.route} ({decision.reason})")
+    vision_dollars = 0.0
     if decision.route == "transcript":
         print("frames    0 (transcript route: the vision path is not used)")
-        return
-    frames, dollars = estimate_cost(media.duration, VISION)
-    spacing = media.duration / frames if frames >= VISION.max_frames else VISION.frame_interval_s
-    print(f"frames    {frames} (one every {spacing:.1f} s, cap {VISION.max_frames})")
-    print(f"est cost  ${dollars:.4f} with {VISION.model}"
-          f" (about {VISION.est_tokens_in_per_frame} tokens in, {VISION.est_tokens_out_per_frame} out per frame)")
+    else:
+        frames, vision_dollars = estimate_cost(media.duration, VISION)
+        spacing = media.duration / frames if frames >= VISION.max_frames else VISION.frame_interval_s
+        print(f"frames    {frames} (one every {spacing:.1f} s, cap {VISION.max_frames})")
+        print(f"vision    est ${vision_dollars:.4f} with {VISION.model}"
+              f" (about {VISION.est_tokens_in_per_frame} tokens in, {VISION.est_tokens_out_per_frame} out per frame)")
+    genre_dollars = estimate_genre_cost(GENRE)
+    print(f"genre     est ${genre_dollars:.4f} with {GENRE.model}"
+          f" (1 call, about {GENRE.est_tokens_in} tokens in, {GENRE.est_tokens_out} out)")
+    print(f"total     est ${vision_dollars + genre_dollars:.4f} (upper bound: cached frames and genre cost nothing)")
 
 
 def run_vision(media: MediaInfo, route: str) -> Optional[VisionResult]:

@@ -57,6 +57,11 @@ class GenreSettings:
 
     model: str = "google/gemini-2.5-flash-lite"  # OpenRouter text model, about $0.00014 per video
     max_prompt_chars: int = 4000  # how much transcript/visual text goes into the prompt
+    # For the --dry-run estimate only. Prices are OpenRouter's for the model above (checked 2026-12-15).
+    price_in_per_mtok: float = 0.10  # dollars per 1M input tokens
+    price_out_per_mtok: float = 0.40  # dollars per 1M output tokens
+    est_tokens_in: int = 1200  # a full 4000 character prompt plus instructions (an upper bound)
+    est_tokens_out: int = 20  # a short JSON reply
 
 
 def vision_settings_from_env() -> VisionSettings:

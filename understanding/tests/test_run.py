@@ -80,7 +80,8 @@ def test_dry_run_calls_no_api_and_writes_nothing(tmp_path, monkeypatch, capsys):
     assert run_module.run(Path("unused.mp4"), out_dir=tmp_path, dry_run=True) is None
     assert list(tmp_path.iterdir()) == []
     out = capsys.readouterr().out
-    assert "DRY RUN" in out and "frames    2" in out and "est cost  $" in out
+    assert "DRY RUN" in out and "frames    2" in out
+    assert "vision    est $" in out and "genre     est $" in out and "total     est $" in out
 
 
 def test_run_prints_api_usage_for_this_run_only(tmp_path, monkeypatch, capsys):
@@ -141,3 +142,13 @@ def test_main_exits_1_with_error_and_usage(tmp_path, monkeypatch, capsys):
     out, err = capsys.readouterr()
     assert "error: the vision route needs frame descriptions" in err and "402" in err
     assert "api       0 calls" in out
+
+
+def test_dry_run_on_the_transcript_route_still_counts_genre(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(run_module, "ingest", lambda video, video_id=None: MEDIA)
+    monkeypatch.setattr(run_module, "transcribe", lambda media: ASR_BOTH.model_copy(
+        update={"words": [Word(w="w", start=i * 0.05, end=i * 0.05 + 0.04) for i in range(200)]}))
+    run_module.run(Path("unused.mp4"), out_dir=tmp_path, dry_run=True)
+    out = capsys.readouterr().out
+    assert "route     transcript" in out and "frames    0" in out
+    assert "vision    est" not in out and "genre     est $0.0001" in out and "total     est $0.0001" in out

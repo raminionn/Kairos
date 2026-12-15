@@ -98,3 +98,9 @@ def test_damaged_or_outdated_cache_is_asked_again(monkeypatch):
         path.write_text('{"genre": "removed-genre", "confidence": 0.9}')
     assert classify_genre(SEGMENTS, 140.0, client=client(GAMING)).genre == "gaming"
     assert usage().calls == 2
+
+
+def test_estimate_cost():
+    from understanding.genre import estimate_cost
+    settings = GenreSettings(price_in_per_mtok=0.10, price_out_per_mtok=0.40, est_tokens_in=1200, est_tokens_out=20)
+    assert estimate_cost(settings) == pytest.approx(0.000128)
