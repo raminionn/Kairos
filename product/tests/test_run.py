@@ -56,6 +56,7 @@ def job(tmp_path, monkeypatch):
     monkeypatch.setattr(generate, "generate_image", fake_generate)
     monkeypatch.setattr(gate, "get_mask", fake_mask)
     monkeypatch.setattr(gate, "read_text", lambda img: state["text"].pop(0) if state["text"] else "HONEY")
+    monkeypatch.setattr(gate, "read_print", lambda img, mask: state["text"].pop(0) if state["text"] else "HONEY")
 
     config = load_config()
     config["cache_dir"] = str(tmp_path / "cache")
@@ -67,27 +68,27 @@ def job(tmp_path, monkeypatch):
         calls["generate"].sort(key=lambda c: c["key"])
         return ProductResult.model_validate_json((tmp_path / "result.json").read_text(encoding="utf-8"))
 
-    return {"dir": tmp_path, "go": go, "calls": calls, "state": state}
+    return {"dir": tmp_path, "go": go, "calls": calls, "state": state, "config": config}
 
 
 # ---------------------------------------------------------------- product
 
 
-def test_food_three_ai_scenes_no_checks(job):
+def test_food_two_ai_scenes_no_checks(job):
     res = job["go"]()
-    assert [v.id for v in res.variants] == ["v1", "v2", "v3"]
+    assert [v.id for v in res.variants] == ["v1", "v2"]
     assert all(v.passed and v.attempts == 1 and (job["dir"] / v.path).exists() for v in res.variants)
     calls = job["calls"]["generate"]
-    assert [c["key"] for c in calls] == ["v1-a0", "v2-a0", "v3-a0"]
-    assert len({c["prompt"] for c in calls}) == 3  # three different scenes
+    assert [c["key"] for c in calls] == ["v1-a0", "v2-a0"]
+    assert len({c["prompt"] for c in calls}) == 2  # two different scenes
     assert all(len(c["images"]) == 2 for c in calls)  # upload + cutout
     assert all("label text and logo" in c["prompt"] for c in calls)
 
 
-def test_three_shots_run_at_the_same_time(job, monkeypatch):
+def test_shots_run_at_the_same_time(job, monkeypatch):
     import threading
 
-    barrier = threading.Barrier(3, timeout=5)  # breaks if the shots run one after the other
+    barrier = threading.Barrier(2, timeout=5)  # breaks if the shots run one after the other
     real = generate.generate_image
 
     def waits(*a, **k):
@@ -139,7 +140,7 @@ def test_fashion_front_back_closeup_with_ai(job):
     assert res.reference_text == "MODERN CULTURE" and res.model
     calls = job["calls"]["generate"]
     refs = [[p.name for p in c["images"]] for c in calls]
-    assert refs == [["photo0.png", "cutout0.png"], ["photo1.png", "cutout1.png"], ["photo1.png", "cutout1.png"]]
+    assert refs == [["cutout0.png"], ["cutout1.png"], ["cutout1.png"]]  # never the cluttered photo
     assert "back of the garment" in calls[1]["prompt"] and "Close-up" in calls[2]["prompt"]
     assert all('The print reads exactly "MODERN CULTURE"' in c["prompt"] for c in calls)
 
@@ -251,3 +252,18 @@ def test_food_and_beauty_use_their_own_scene(job):
     job["go"](category="food")
     prompts = [c["prompt"] for c in job["calls"]["generate"]]
     assert "plinth" in prompts[0] and "flavour" in prompts[3]
+
+
+def test_debug_saves_every_step(job, monkeypatch):
+    monkeypatch.setattr(gate, "ocr_lines", lambda img: [("HELLO", 0.9, np.array([[1, 1], [9, 1], [9, 5], [1, 5]], float))])
+    job["config"]["debug"] = True
+    job["go"](category="fashion")
+    names = {p.name for p in (job["dir"] / "debug").iterdir()}
+    for step in ("1_source", "2_mask_raw", "3_mask_clean", "4_cutout", "5_text"):
+        assert f"photo0_{step}.png" in names
+    assert {"photo0_5_text.txt", "v1-a0_prompt.txt", "v1-a0_ref1.png"} <= names
+
+
+def test_no_debug_folder_by_default(job):
+    job["go"](category="food")
+    assert not (job["dir"] / "debug").exists()

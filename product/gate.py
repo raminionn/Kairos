@@ -84,6 +84,55 @@ def read_text(img: np.ndarray) -> str:
     return " ".join(t for t, s in zip(res.txts, res.scores) if s >= 0.5)
 
 
+def clean_mask(mask: np.ndarray) -> np.ndarray:
+    """The garment alone: thin attachments (hanger hook, strings, tag loops) are cut off, then only the
+    largest part is kept, so bits of the background or another item never reach the model."""
+    m = mask.astype(np.uint8)
+    k = max(3, int(min(m.shape) * 0.015)) | 1
+    opened = cv2.morphologyEx(m, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k)))
+    n, lab, stats, _ = cv2.connectedComponentsWithStats(opened, connectivity=8)
+    if n <= 1:
+        return mask
+    out = (lab == 1 + int(np.argmax(stats[1:, cv2.CC_STAT_AREA]))).astype(np.uint8)
+    holes = cv2.copyMakeBorder(1 - out, 1, 1, 1, 1, cv2.BORDER_CONSTANT, value=1)
+    cv2.floodFill(holes, None, (0, 0), 0)  # what is left are holes inside the garment
+    out = (out | holes[1:-1, 1:-1]).astype(bool)
+    return out if out.sum() >= 0.5 * mask.sum() else mask
+
+
+def ocr_lines(img: np.ndarray) -> list[tuple[str, float, np.ndarray]]:
+    """Every OCR line as (text, confidence, 4x2 box in pixels)."""
+    global _ocr
+    if _ocr is None:
+        from rapidocr import RapidOCR
+
+        _ocr = RapidOCR()
+    res = _ocr(cv2.cvtColor(img, cv2.COLOR_RGB2BGR))
+    if res.txts is None:
+        return []
+    return [(t, float(sc), np.asarray(b, float)) for t, sc, b in zip(res.txts, res.scores, res.boxes)]
+
+
+def read_print(img: np.ndarray, mask: np.ndarray) -> str:
+    """Text printed on the garment itself. A line counts only if it sits well inside the garment and is
+    big enough to be a print: size tags, care labels, hanger text and background text are ignored, so
+    they never end up in the prompt (the model would then paint them on the shirt)."""
+    ys, xs = np.nonzero(mask)
+    if not len(ys):
+        return ""
+    height = ys.max() - ys.min() + 1
+    k = max(3, int(height * 0.04)) | 1
+    inner = cv2.erode(mask.astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k)))
+    h, w = mask.shape
+    keep = []
+    for text, score, box in ocr_lines(img):
+        tall = box[:, 1].max() - box[:, 1].min()
+        corners = [(min(max(int(x), 0), w - 1), min(max(int(y), 0), h - 1)) for x, y in box]
+        if score >= 0.6 and tall >= 0.025 * height and all(inner[y, x] for x, y in corners):
+            keep.append(text)
+    return " ".join(keep)
+
+
 def label_text(raw: str) -> str:
     """OCR text worth checking as a label: at least 3 letters or digits, else "" (no label).
 

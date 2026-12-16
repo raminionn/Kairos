@@ -111,3 +111,12 @@ p,.list{font-size:calc(31px*var(--fit));line-height:1.38;font-weight:500}
 .slide--cover.has-media .card{flex-direction:column;justify-content:flex-start;gap:34px;padding:64px 40px 150px}
 .slide--cover.has-media .cover-title{font-size:calc(84px*var(--fit))}
 .slide--cover.has-media .deco:not(.deco--clip){display:none!important}
+
+/* problem slide: the reader's problem as the headline, with a picture of it when there is one */
+.slide--problem .body{justify-content:center}
+.slide--problem.has-picture .body{justify-content:flex-start;padding-top:40px}
+.slide--problem .tag{align-self:flex-start;padding:12px 26px;border-radius:999px;font:600 30px var(--f-sans);
+  color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,#fff)}
+.problem-text p{margin:34px 0 0;font:700 calc(66px*var(--fit))/1.12 var(--f-display);letter-spacing:-.03em;color:var(--ink);text-wrap:balance}
+.slide--problem:not(.has-picture) .problem-text p{font-size:calc(84px*var(--fit))}
+.problem-pic{display:block;flex:1;min-height:0;width:100%;object-fit:contain;object-position:center bottom;margin-top:28px;mix-blend-mode:multiply;filter:brightness(1.04) contrast(1.02)}

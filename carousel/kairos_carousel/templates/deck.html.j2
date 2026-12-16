@@ -38,6 +38,17 @@
   {{ bottom(brand, avatar) }}
 </section>
 {% else %}
+{% if s.variant == 'problem' %}
+<section class="slide slide--content slide--problem{{ ' has-picture' if s.picture }}" data-index="{{ loop.index0 }}"{{ fit|safe }}>
+  {{ top(brand) }}
+  <div class="body">
+    <span class="tag" data-guard="text">{{ s.heading }}</span>
+    <div class="problem-text">{{ blocks(s.lead_blocks + s.detail_blocks) }}</div>
+    {% if s.picture %}<img class="problem-pic" src="{{ s.picture }}" alt="">{% endif %}
+  </div>
+  {{ bottom(brand, avatar) }}
+</section>
+{% else %}
 <section class="slide slide--content layout-{{ s.layout }}" data-index="{{ loop.index0 }}"{{ fit|safe }}>
   {{ top(brand) }}
   <div class="body">
@@ -49,6 +60,7 @@
   </div>
   {{ bottom(brand, avatar) }}
 </section>
+{% endif %}
 {% endif %}
 {% endfor %}
 </main></body></html>

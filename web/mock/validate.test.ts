@@ -73,7 +73,7 @@ describe("validateCreate", () => {
   it("accepts a product with defaults", () => {
     expect(validateCreate("product", form({ file: file("jar.webp"), category: "food", props: " leaves " }))).toEqual({
       ok: true,
-      input: { name: "jar.webp", category: "food", props: "leaves", n_variants: 3 },
+      input: { name: "jar.webp", category: "food", props: "leaves", n_variants: 2 },
     });
   });
 

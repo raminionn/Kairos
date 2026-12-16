@@ -499,6 +499,10 @@ export function CarouselFields() {
             <Field label="Problem" htmlFor="problem">
               <input id="problem" name="problem" placeholder="e.g. Monday starts with a blank page and a full inbox." className={glassInputClass} />
             </Field>
+            <label className="flex items-center gap-2 text-xs text-white/85">
+              <input type="checkbox" name="illustrate" value="1" defaultChecked className="accent-lime" />
+              Draw a picture of the problem with AI <span className="text-muted">(about $0.05)</span>
+            </label>
             <div className="grid gap-3 sm:grid-cols-[1fr_12rem]">
               <Field label="Cover line" hint="==word== is highlighted" htmlFor="hook">
                 <input id="hook" name="hook" placeholder="e.g. Plan your week in ==10 minutes==" className={glassInputClass} />

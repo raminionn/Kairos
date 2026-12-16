@@ -1,7 +1,7 @@
-"""Product photo stage: request.json + uploads -> variants/v1..v3.png + result.json.
+"""Product photo stage: request.json + uploads -> variants/v1..vN.png + result.json.
 
-Three fixed AI shots per category, made in parallel. The model sees the uploads as references.
-- food, beauty: three ad scenes from the template (the model sees the photo and the cutout)
+Fixed AI shots per category (one per template prompt), made in parallel. The model sees the uploads as references.
+- food, beauty: two ad scenes from the template (the model sees the photo and the cutout)
 - fashion:      front flat lay, back flat lay (or a retail fold without a back photo), close-up
 - mobile, web:  three device mockups (phone or laptop) showing the screenshots
 """
@@ -17,6 +17,7 @@ from PIL import Image
 
 from contracts.product import Checks, ProductRequest, ProductResult, Variant
 from product import gate, generate
+from product.debug import Debug
 
 TEMPLATES = Path(__file__).parent / "templates"
 ALLOWED = {".jpg", ".jpeg", ".png", ".webp"}
@@ -78,6 +79,12 @@ def _upload_copy(img: np.ndarray) -> np.ndarray:
 def _save(img: np.ndarray, path: Path) -> Path:
     Image.fromarray(img).save(path)
     return path
+
+
+def _crop_mask(mask: np.ndarray) -> np.ndarray:
+    """The mask cut to the same box as gate.crop, so it lines up with the cutout."""
+    ys, xs = np.nonzero(mask)
+    return mask[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
 
 
 def _mask(img: np.ndarray) -> np.ndarray:
@@ -158,29 +165,44 @@ def run(input_path: Path, output_path: Path, config: dict) -> None:
     vdir = output_path.parent / "variants"
     vdir.mkdir(parents=True, exist_ok=True)
     reference_text = ""
+    dbg = Debug(output_path.parent / "debug" if config.get("debug") else None)
 
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
         template = load_template(cat)
 
         def gen(p: str, refs: list[Path], key: str) -> np.ndarray:
+            dbg.request(key, p, refs)
             raw = generate.generate_image(model, p, refs, key, cache, template.get("aspect_ratio"))
             return gate.load_image(raw)
 
         if group == "product":
             source = images[0]
-            cut = gate.crop(source, _mask(source))
+            mask = _mask(source)
+            cut = gate.crop(source, mask)
+            dbg.image("1_source", source)
+            dbg.masks("2_mask", source, mask)
+            dbg.image("3_cutout", cut)
             refs = [_save(_upload_copy(source), tmp / "source.png"), _save(cut, tmp / "cutout.png")]
             shots = _parallel([(f"v{i}", build_prompt(f"{p} {template['keep']}", req.props), refs, gen, config)
                                for i, p in enumerate(template["prompts"], 1)])
 
         elif group == "fashion":
-            cuts = [gate.crop(img, _mask(img)) for img in images[:2]]
-            texts = [gate.label_text(gate.read_text(c)) for c in cuts]
+            raws = [_mask(img) for img in images[:2]]
+            masks = [gate.clean_mask(m) for m in raws]
+            cuts = [gate.crop(img, m) for img, m in zip(images, masks)]
+            texts = [gate.label_text(gate.read_print(c, _crop_mask(m))) for c, m in zip(cuts, masks)]
+            if dbg:
+                for i, (img, raw, m, c, t) in enumerate(zip(images, raws, masks, cuts, texts)):
+                    dbg.image(f"photo{i}_1_source", img)
+                    dbg.masks(f"photo{i}_2_mask_raw", img, raw)
+                    dbg.masks(f"photo{i}_3_mask_clean", img, raw, m)
+                    dbg.image(f"photo{i}_4_cutout", c)
+                    dbg.text(f"photo{i}_5_text", c, gate.ocr_lines(c), t)
             best = max(range(len(texts)), key=lambda i: len(texts[i]))  # close-up of the side with the print
             reference_text = texts[best]
-            refs = [[_save(_upload_copy(img), tmp / f"photo{i}.png"), _save(c, tmp / f"cutout{i}.png")]
-                    for i, (img, c) in enumerate(zip(images, cuts))]
+            # Only the clean cutout: the full photo made the model copy the hanger, the floor and other clutter.
+            refs = [[_save(c, tmp / f"cutout{i}.png")] for i, c in enumerate(cuts)]
             keep = template["keep"]
             if reference_text:  # the OCR words in the prompt help the model keep the print exact
                 keep += f' The print reads exactly "{reference_text.replace(chr(34), "")}".'
