@@ -176,8 +176,10 @@ def main() -> None:
     args = parser.parse_args()
     try:
         run(args.video, args.video_id, args.out, args.dry_run)
-    except RunError as e:
-        print(f"error: {e}", file=sys.stderr)
+    except (RunError, OSError, ValueError, RuntimeError, subprocess.CalledProcessError) as e:
+        # bad input (missing file, not a video, outside the repo, no FFmpeg) or a failed run:
+        # one clear line for the user and the API runner instead of a traceback
+        print(f"error: {e if isinstance(e, RunError) else error_text(e)}", file=sys.stderr)
         print_usage()
         sys.exit(1)
 

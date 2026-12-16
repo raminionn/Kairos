@@ -191,6 +191,11 @@ def error_text(error: Exception) -> str:
     """A readable one-line reason for any error, with the last FFmpeg stderr line if there is one."""
     if isinstance(error, (OpenRouterError, VisionError)):
         return str(error)
+    if isinstance(error, subprocess.CalledProcessError):  # name the tool, not its whole command line
+        command = error.cmd if isinstance(error.cmd, (list, tuple)) else str(error.cmd).split()
+        text = f"{Path(str(command[0])).stem if command else 'command'} failed (exit {error.returncode})"
+        stderr = str(error.stderr or "").strip()
+        return f"{text}: {stderr.splitlines()[-1]}" if stderr else text
     text = f"{type(error).__name__}: {error}"
     stderr = str(getattr(error, "stderr", None) or "").strip()
     return f"{text} ({stderr.splitlines()[-1]})" if stderr else text

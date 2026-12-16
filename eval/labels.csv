@@ -1,0 +1,6 @@
+video,expected_route,expected_genre,genre_confirmed
+podcast_test,transcript,talk,yes
+duck_cooking_short,transcript,cooking,yes
+nike_ad,both,other,yes
+spiderman_edit,vision,other,yes
+rocket_league,vision,gaming,yes
