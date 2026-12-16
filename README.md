@@ -77,7 +77,7 @@ The modules talk to each other only through JSON files with a fixed format, so e
 | vision | little or no speech | frame descriptions from a vision model |
 | both | partial speech | transcript and frame descriptions merged |
 
-It also labels the genre, finds the shot boundaries (FFmpeg scene detection) and finds every face twice per second (OpenCV YuNet), so Render can keep the speaker in the vertical crop.
+It also labels the genre, finds the shot boundaries (FFmpeg scene detection).
 
 **Decision** reads the transcript in windows, proposes clips and moves each start and end to a sentence edge. It scores every clip on hook, self-containment, emotional peak, pacing, retention risk and genre fit. It removes duplicates, then compares the best clips in pairs, in both orders, to set the final rank.
 
@@ -97,7 +97,6 @@ Updated 14 December 2026.
 | Carousels | Done. Carousel from a processed video is planned |
 | Web app with local runner | Done. Jobs are lost when the server restarts |
 | Vision route, genre label and shot boundaries | Done on `rameen/vision-genre` (gemini-2.5-flash-lite via OpenRouter, cached). Waiting for review |
-| Face boxes for the vertical crop (`faces.json`) | Done on `rameen/faces`. Render does not read them yet |
 | Render: vertical crop, captions, thumbnails | Planned. The web app cuts plain clips for now |
 | API, shared job queue and database | Planned |
 
@@ -152,7 +151,7 @@ The first video downloads the Whisper model one time. Transcript text and produc
 Run these from the repo root with the virtual environment active.
 
 ```powershell
-# video to understanding.json, media.json and faces.json, in data/work/my_video/
+# video to understanding.json and media.json, in data/work/my_video/
 python -m understanding.run data/videos/my_video.mp4
 
 # understanding.json to ranked clips
@@ -177,8 +176,7 @@ python -m kairos_carousel --brief examples/brief_northfield.json --out out
 - After each run an `api` line shows the number of calls and tokens used.
 - If the genre call fails, genre is `unknown` with a warning. If vision fails on the both route, the output uses the transcript only with a warning. If vision fails on the vision route, the run stops with an error and exit code 1.
 - The key is only read from `.env` and is never printed. Tests never call the API.
-- Shots and faces run locally and cost nothing. If either fails, `shots` is empty or `faces.json` has no samples, with a warning, and the rest of the run continues.
-- Face detection needs `opencv-python-headless` (in `requirements.txt`). The YuNet model (MIT licence, about 230 KB) is downloaded once into `data/models/` and checked with sha256.
+- Shot detection runs locally and costs nothing. If it fails, `shots` is empty with a warning, and the rest of the run continues.
 
 ### Tests
 
@@ -196,7 +194,6 @@ cd ..\web; npx vitest run                # web app
 |---|---|---|
 | `media.json` | Size, duration, frame rate, rotation and the extracted audio file | Understanding |
 | `understanding.json` | Transcript, route, genre, segments and shots | Understanding |
-| `faces.json` | Every face found twice per second, as boxes from 0 to 1 of the upright frame. Render picks the main face | Understanding |
 | `clips.json` | Ranked clips with times, scores, reasons and text | Decision |
 | `product.request.json`, `product.result.json` | Category, photos and the images made from them | Web app, Product |
 
@@ -212,7 +209,7 @@ Rules for every file:
 
 ```text
 contracts/      file formats between modules, with validation
-understanding/  ingest, speech to text, router, vision route, genre, shots, faces
+understanding/  ingest, speech to text, router, vision route, genre, shots
 decision/       clip selection, scoring, ranking
 product/        product shots and their templates
 carousel/       carousel themes, layout checks, export
