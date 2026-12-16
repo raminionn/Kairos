@@ -172,3 +172,28 @@ def test_hook_is_burned_in_at_the_start_only(tmp_path):
 
     assert white_top(1.5) > 1500  # white hook text
     assert white_top(4.0) == 0
+
+
+def test_every_style_builds():
+    from render.captions import CAPTION_STYLES, HOOK_STYLES
+    ws = (Word("hi", 1, 1.4), Word("there", 1.5, 2))
+    for c in CAPTION_STYLES:
+        for h in HOOK_STYLES:
+            assert "Style: Cap," in build_ass([Phrase("hi there", 1, 2, ws)], 0, 10, "Hook", c, h)
+
+
+def test_karaoke_lights_up_one_word_at_a_time():
+    ws = (Word("hi", 1, 1.4), Word("there", 1.5, 2))
+    ass = build_ass([Phrase("hi there", 1, 2, ws)], 0, 10, caption_style="karaoke")
+    assert "0:00:01.00,0:00:01.50,Cap,,0,0,0,,{\\c&H52D6BC&}HI{\\r} THERE" in ass
+    assert "0:00:01.50,0:00:02.20,Cap,,0,0,0,,HI {\\c&H52D6BC&}THERE{\\r}" in ass
+
+
+def test_bold_hook_is_capitals_and_lime_hook_has_lime_box():
+    assert "WATCH THIS" in build_ass([], 0, 10, "watch this", hook_style="bold")
+    assert "&H0052D6BC" in build_ass([], 0, 10, "watch this", hook_style="lime")
+
+
+def test_unknown_style_is_an_error():
+    with pytest.raises(ValueError):
+        build_ass([], 0, 10, "x", hook_style="nope")

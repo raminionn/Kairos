@@ -5,7 +5,8 @@ import argparse
 import sys
 from pathlib import Path
 
-from render.captions import CaptionsError, Word, load_words
+from render.captions import (CAPTION_STYLES, DEFAULT_CAPTION_STYLE, DEFAULT_HOOK_STYLE,
+                             HOOK_STYLES, CaptionsError, Word, load_words)
 from render.clip import DEFAULT_BACKGROUND
 from render.ffmpeg import FFmpegError
 from render.models import ClipsFileError, load_clips
@@ -27,6 +28,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--no-captions", action="store_true", help="do not burn in captions")
     p.add_argument("--no-hook", action="store_true",
                    help="do not show the clip's hook_text at the start of the reel")
+    p.add_argument("--caption-style", choices=list(CAPTION_STYLES), default=DEFAULT_CAPTION_STYLE,
+                   help="caption look (default: %(default)s)")
+    p.add_argument("--hook-style", choices=list(HOOK_STYLES), default=DEFAULT_HOOK_STYLE,
+                   help="hook look (default: %(default)s)")
     p.add_argument("--no-background", action="store_true",
                    help="crop the video to fill the frame instead of placing it on the background image")
     return p
@@ -86,7 +91,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         background = None if args.no_background else DEFAULT_BACKGROUND
         results = render_all(clips_file.clips, source, args.out_dir, on_result=_report,
-                             words=words, background=background, hook=not args.no_hook)
+                             words=words, background=background, hook=not args.no_hook,
+                             caption_style=args.caption_style, hook_style=args.hook_style)
     except FFmpegError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
