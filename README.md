@@ -41,6 +41,16 @@ Kairos makes the posts. You check them, download them and publish them yourself.
 |:---:|:---:|:---:|:---:|:---:|
 | <img src="web/public/product-templates/beauty.webp" alt="Beauty style: a serum bottle on a teal set" width="150"> | <img src="web/public/product-templates/fashion.webp" alt="Clothing style: a striped shirt on a plain background" width="150"> | <img src="web/public/product-templates/food.webp" alt="Food style: a candy pack on a purple set" width="150"> | <img src="web/public/product-templates/mobile.webp" alt="Mobile app style: three phones on a dark stand" width="150"> | <img src="web/public/product-templates/web.webp" alt="Web app style: a laptop on a stone ledge" width="150"> |
 
+### Example: a football shirt, front and back
+
+Kairos removes the background, reads the real print and makes studio shots from two phone photos.
+
+<img src="docs/images/fashion-pipeline.webp" alt="Animation of the clothing pipeline: two phone photos of a green football shirt become clean front, back and close-up studio shots" width="820">
+
+[Watch the full video (MP4)](docs/media/fashion-pipeline.mp4)
+
+<img src="docs/images/fashion-result.webp" alt="Result: front flat lay, back flat lay and a close-up of the print" width="820">
+
 ### Carousel themes
 
 | Editorial | Midnight | Notebook | Bold |
