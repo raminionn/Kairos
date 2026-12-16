@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 
 from render.captions import CaptionsError, Word, load_words
+from render.clip import DEFAULT_BACKGROUND
 from render.ffmpeg import FFmpegError
 from render.models import ClipsFileError, load_clips
 from render.pipeline import ClipResult, render_all
@@ -24,6 +25,8 @@ def build_parser() -> argparse.ArgumentParser:
                    help="understanding.json with word times, used for captions "
                         "(default: understanding.json next to clips.json, if it exists)")
     p.add_argument("--no-captions", action="store_true", help="do not burn in captions")
+    p.add_argument("--no-background", action="store_true",
+                   help="crop the video to fill the frame instead of placing it on the background image")
     return p
 
 
@@ -79,7 +82,9 @@ def main(argv: list[str] | None = None) -> int:
     print(f"Rendering {len(clips_file.clips)} clip(s) from {source}"
           f"{' with captions' if words else ''}")
     try:
-        results = render_all(clips_file.clips, source, args.out_dir, on_result=_report, words=words)
+        background = None if args.no_background else DEFAULT_BACKGROUND
+        results = render_all(clips_file.clips, source, args.out_dir, on_result=_report,
+                             words=words, background=background)
     except FFmpegError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
