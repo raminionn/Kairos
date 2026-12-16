@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { BeforeAfterToggle, Carousels, Clips, Cta, Faq, Footer, Hero, HowItWorks, Intro, Mockups, Nav, Results, Stats } from "./sections";
+import { BeforeAfterToggle, Carousels, Clips, Cta, Faq, FilmSection, Footer, Hero, HowItWorks, Intro, Mockups, Nav, Pilots, Results, Stats } from "./sections";
 import "./landing.css";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -172,7 +172,7 @@ export function Landing() {
         gsap.fromTo(m, { y: 140 + k * 60, rotateX: 14, scale: 0.92 }, { y: 0, rotateX: 0, scale: 1, ease: "none", scrollTrigger: { trigger: ".mk-grid", start: "top bottom", end: "center 55%", scrub: 0.6 } }),
       );
 
-      gsap.from(".cv-card", { y: 80, opacity: 0, stagger: 0.12, duration: 1.1, ease: "power4.out", scrollTrigger: { trigger: ".clip-vis", start: "top 80%" } });
+      gsap.from(".cv-src, .cv-reel", { y: 80, opacity: 0, stagger: 0.12, duration: 1.1, ease: "power4.out", scrollTrigger: { trigger: ".clip-vis", start: "top 80%" } });
       gsap.from(".why-card", { y: 40, opacity: 0, duration: 1, ease: "power3.out", scrollTrigger: { trigger: ".clip-vis", start: "top 70%" } });
       gsap.from(".why-card .why-bar i", { scaleX: 0, stagger: 0.1, duration: 1.1, ease: "power3.out", scrollTrigger: { trigger: ".why-card", start: "top 85%" } });
       gsap.fromTo(".car-track", { xPercent: 8 }, { xPercent: -28, ease: "none", scrollTrigger: { trigger: ".uc-car", start: "top bottom", end: "bottom top", scrub: 0.5 } });
@@ -214,6 +214,7 @@ export function Landing() {
       <Nav />
       <main id="main" tabIndex={-1}>
         <Hero />
+        <FilmSection />
         <BeforeAfterToggle />
         <Results />
         <Mockups />
@@ -221,6 +222,7 @@ export function Landing() {
         <Carousels />
         <HowItWorks />
         <Stats />
+        <Pilots />
         <Faq />
         <Cta />
       </main>

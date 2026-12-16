@@ -288,22 +288,28 @@ export function Clips() {
       <div className="uc-head left">
         <span className="uc-tag">For creators</span>
         <h2 className="h2 left split">One long video.<br />A week of clips.</h2>
-        <p className="lead">Ranked best first, with the reason for each pick.</p>
+        <p className="lead">Ranked best first, with the reason for each pick. A horizontal clip in a card with captions, the format trending on Instagram.</p>
       </div>
-      <div className="clip-vis" aria-hidden="true">
-        <div className="cv-row">
-          {[["#2", "0.77", "The hiring mistake", "g3"], ["#1", "0.81", "Why most first rounds fail", "g1"], ["#3", "0.72", "Burn rate in a minute", "g2"]].map(([r, sc, t, g]) => (
-            <div key={r} className={`cv-card ${g}${r === "#1" ? " top" : ""}`}>
-              <span className="rank">{r}</span><em>{sc}</em><p>{t}</p>
-            </div>
-          ))}
+      <div className="clip-vis">
+        <div className="cv-demo">
+          <figure className="cv-src">
+            <video src="/demo/gamer-source.mp4" poster="/demo/gamer-source-poster.webp" autoPlay muted loop playsInline aria-label="Original 16:9 gameplay video" />
+            <span className="cv-tag">Before · 2:48 gameplay</span>
+          </figure>
+          <span className="cv-arrow" aria-hidden="true"><ArrowRight size={20} /></span>
+          <figure className="cv-reel">
+            <video src="/demo/gamer-reel.mp4" poster="/demo/gamer-reel-poster.webp" autoPlay muted loop playsInline aria-label="9:16 reel Kairos made from it" />
+            <span className="cv-tag lime">After · reel</span>
+          </figure>
         </div>
         <div className="why-card">
-          <small>Why #1 was picked</small>
-          {([["Hook", 88], ["Self-contained", 74], ["Emotional peak", 62]] as const).map(([k, v]) => (
-            <div key={k} className="why-row"><span>{k}</span><div className="why-bar"><i style={{ "--w": `${v}%` } as React.CSSProperties} /></div><b>{(v / 100).toFixed(2)}</b></div>
+          <small>Why this clip · real output</small>
+          {([["Self-contained", 5], ["Hook", 3], ["Pacing", 3]] as const).map(([k, v]) => (
+            <div key={k} className="why-row"><span>{k}</span><div className="why-bar"><i style={{ "--w": `${v * 10}%` } as React.CSSProperties} /></div><b>{v.toFixed(1)}</b></div>
           ))}
+          <p className="why-note">Plain reasons, like: &ldquo;Ends with a like and subscribe outro instead of right after the payoff.&rdquo;</p>
         </div>
+        <p className="cv-who">Live pilot · <b>The Casual Gamer</b> · 1.1M views · 657 videos</p>
       </div>
     </section>
   );
@@ -458,5 +464,60 @@ export function Footer() {
         <span className="foot-copy">© 2026 Kairos Creative Studio</span>
       </div>
     </footer>
+  );
+}
+
+/** The 60 second product film. */
+export function FilmSection() {
+  return (
+    <section className="film" id="film">
+      <div className="sec-head center">
+        <Badge>60 second film</Badge>
+        <h2 className="h2 split">See Kairos<br />in a minute</h2>
+      </div>
+      <div className="film-frame">
+        <video src="/demo/kairos-pitch.mp4" poster="/demo/kairos-pitch-poster.webp" controls muted playsInline preload="metadata" />
+      </div>
+    </section>
+  );
+}
+
+const PILOTS = [
+  { name: "footballmerchandise.pk", role: "Football kits store, Pakistan", uses: "Product shots", logo: "/pilots/fmpk-logo.jpg", out: "/pilots/fmpk-out1.webp" },
+  { name: "Q3DP · quick3dp.com", role: "3D printing studio at NSTP", uses: "Carousels + mockups", logo: "/pilots/q3dp-logo.png", out: "/pilots/q3dp-out.webp", pos: "0 0" },
+  { name: "Humza Malik", role: "Short Form Creator @ Raw Theory · 3K+ followers", uses: "LinkedIn carousels", logo: "/pilots/humza.png", out: "/carousel-themes/bold.webp" },
+  { name: "The Casual Gamer", role: "YouTube · 1.1M views · 657 videos", uses: "Long video to reels", logo: "", out: "/demo/gamer-source-poster.webp" },
+];
+
+/** Real people and brands already using Kairos. */
+export function Pilots() {
+  return (
+    <section className="pilots" id="pilots">
+      <div className="sec-head center">
+        <Badge>Live pilots</Badge>
+        <h2 className="h2 split">Already running.<br />With real brands.</h2>
+        <p className="lead">A store, a 3D print studio, a LinkedIn creator and a gaming channel use Kairos every week.</p>
+      </div>
+      <div className="pl-grid">
+        {PILOTS.map((p) => (
+          <article key={p.name} className="pl">
+            <div className="pl-out">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={p.out} alt={`Made with Kairos for ${p.name}`} style={p.pos ? { objectPosition: p.pos } : undefined} />
+              <span>Made with Kairos</span>
+            </div>
+            {p.logo ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img className="pl-av" src={p.logo} alt="" />
+            ) : (
+              <span className="pl-av pl-play" aria-hidden="true"><Film size={26} /></span>
+            )}
+            <h3>{p.name}</h3>
+            <p>{p.role}</p>
+            <em>{p.uses}</em>
+          </article>
+        ))}
+      </div>
+    </section>
   );
 }
