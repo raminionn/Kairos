@@ -616,7 +616,6 @@ understanding = [
     { name = "av" },
     { name = "faster-whisper" },
     { name = "httpx" },
-    { name = "opencv-python-headless" },
 ]
 
 [package.dev-dependencies]
@@ -637,7 +636,6 @@ requires-dist = [
     { name = "numpy", marker = "extra == 'product'" },
     { name = "onnxruntime", marker = "extra == 'product'" },
     { name = "opencv-python-headless", marker = "extra == 'product'" },
-    { name = "opencv-python-headless", marker = "extra == 'understanding'" },
     { name = "pillow", marker = "extra == 'product'" },
     { name = "pydantic", specifier = ">=2" },
     { name = "python-dotenv" },

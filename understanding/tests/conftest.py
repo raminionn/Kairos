@@ -8,7 +8,7 @@ Tests that need a key set a fake one; fake connections (httpx.MockTransport) kee
 import httpx
 import pytest
 
-from understanding import config, genre, vision
+from understanding import genre, vision
 
 
 def _no_network(self, request):
@@ -21,4 +21,3 @@ def no_real_api_calls(monkeypatch, tmp_path):
     monkeypatch.setattr(httpx.HTTPTransport, "handle_request", _no_network)
     monkeypatch.setattr(vision, "CACHE_DIR", tmp_path / "cache" / "vision")
     monkeypatch.setattr(genre, "CACHE_DIR", tmp_path / "cache" / "genre")
-    monkeypatch.setattr(config, "MODELS_DIR", tmp_path / "models")
