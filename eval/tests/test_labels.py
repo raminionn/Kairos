@@ -12,7 +12,8 @@ def write(tmp_path, text):
 def test_the_real_labels_file_loads():
     labels = load_labels(LABELS_PATH)
     assert set(labels) == {"podcast_test", "duck_cooking_short", "nike_ad", "spiderman_edit", "rocket_league"}
-    assert all(label.expected_route == "" for label in labels.values())  # routes are left for Rameen
+    assert all(label.expected_route in ("transcript", "vision", "both") for label in labels.values())
+    assert all(label.expected_genre for label in labels.values())
 
 
 def test_empty_cells_mean_not_labelled(tmp_path):
