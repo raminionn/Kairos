@@ -5,7 +5,6 @@
 <title>Kairos, 60 second pitch</title>
 <style>
 @font-face{font-family:Geist;src:url(assets/Geist.ttf);font-weight:100 900}
-@font-face{font-family:GMono;src:url(assets/GeistMono-Bold.ttf);font-weight:700}
 :root{--c:#323232;--c2:#2a2a2a;--l:#bcd652;--b:#0e48c3;--b2:#3a6fe0;--w:#f9fafb}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{width:1920px;height:1080px;overflow:hidden;background:var(--c)}
@@ -13,7 +12,7 @@ body{font-family:Geist,sans-serif;color:var(--w);-webkit-font-smoothing:antialia
 .a{position:absolute}
 .full{position:absolute;inset:0}
 .panel{position:absolute;inset:0;clip-path:inset(100% 0 0 0)}
-.mono{font-family:GMono,monospace;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.mono{font-weight:600;letter-spacing:.16em;text-transform:uppercase}
 .H{font-weight:700;letter-spacing:-.045em;line-height:.98}
 .ctr{left:0;right:0;text-align:center}
 .mw{overflow:hidden;display:block;padding-bottom:.08em}
@@ -32,7 +31,7 @@ img{display:block}
 .bars{position:absolute;left:40px;right:40px;bottom:46px;height:90px;display:flex;align-items:flex-end;gap:5px}
 .bars i{flex:1;background:#4a4a4a;border-radius:3px}
 .hl{position:absolute;bottom:36px;height:110px;border-radius:12px;background:rgba(188,214,82,.22);border:3px solid var(--l)}
-.hl em{position:absolute;top:-44px;left:0;font-style:normal;background:var(--l);color:var(--c);font-family:GMono;font-size:18px;padding:6px 12px;border-radius:999px;white-space:nowrap}
+.hl em{position:absolute;top:-44px;left:0;font-style:normal;background:var(--l);color:var(--c);font-weight:700;font-size:18px;padding:6px 12px;border-radius:999px;white-space:nowrap}
 .scan{position:absolute;top:0;bottom:0;width:3px;background:var(--l);box-shadow:0 0 40px 10px rgba(188,214,82,.5)}
 .tx{position:absolute;left:40px;top:40px;right:40px;font-size:30px;line-height:1.5;color:#777}
 .tx u{text-decoration:none;color:var(--w)}
@@ -42,7 +41,7 @@ img{display:block}
 .ph .t{position:absolute;left:18px;right:18px;top:88px;text-align:center;font-weight:700;font-size:21px;color:var(--w)}
 .ph .cap{position:absolute;left:16px;right:16px;top:350px;text-align:center;font-weight:800;font-size:27px;line-height:1.1;color:var(--w);text-shadow:0 3px 10px rgba(0,0,0,.6)}
 .ph .cap u{text-decoration:none;color:var(--l)}
-.ph .sc{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);background:var(--l);color:var(--c);font-family:GMono;font-size:17px;padding:7px 14px;border-radius:999px;white-space:nowrap}
+.ph .sc{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);background:var(--l);color:var(--c);font-weight:700;font-size:17px;padding:7px 14px;border-radius:999px;white-space:nowrap}
 .notes{width:520px;height:420px;border-radius:26px;background:#fff;color:var(--c);padding:40px 44px;box-shadow:0 50px 100px rgba(0,0,0,.3)}
 .notes pre{font-family:Geist;font-size:32px;line-height:1.55;white-space:pre-wrap}
 .sl{width:300px;height:375px;border-radius:18px;overflow:hidden;box-shadow:0 40px 80px rgba(0,0,0,.35)}
@@ -50,6 +49,21 @@ img{display:block}
 .row{display:flex;gap:26px}
 .row .tile{width:300px;height:372px;border-radius:22px;overflow:hidden;flex:none}
 .row .tile img{width:100%;height:100%;object-fit:cover}
+.live{display:inline-flex;align-items:center;gap:12px;padding:10px 22px;border-radius:999px;background:rgba(188,214,82,.14);color:var(--l);font-weight:600;font-size:22px;letter-spacing:.14em;text-transform:uppercase}
+.live i{width:12px;height:12px;border-radius:50%;background:var(--l);box-shadow:0 0 0 6px rgba(188,214,82,.25)}
+.pu{top:300px;width:414px;height:640px;border-radius:28px;background:#2a2a2a;border:1px solid #3d3d3d;overflow:hidden;box-shadow:0 40px 80px rgba(0,0,0,.35)}
+.pu .out{position:absolute;left:0;top:0;width:414px;height:400px;overflow:hidden;background:#eee}
+.pu .out img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pu .ok{position:absolute;z-index:2;left:16px;top:16px;padding:7px 14px;border-radius:999px;background:rgba(50,50,50,.85);color:var(--l);font-size:15px;font-weight:600;backdrop-filter:blur(6px)}
+.pu .av{position:absolute;left:28px;top:356px;width:88px;height:88px;border-radius:50%;object-fit:cover;border:5px solid #2a2a2a}
+.pu .meta{position:absolute;left:28px;right:24px;top:460px}
+.pu .meta b{display:block;font-size:28px;font-weight:700;letter-spacing:-.02em;margin-bottom:6px}
+.pu .meta span{display:block;font-size:19px;line-height:1.35;color:rgba(249,250,251,.62);min-height:52px}
+.pu .meta em{display:inline-block;margin-top:14px;font-style:normal;font-size:18px;font-weight:600;padding:8px 16px;border-radius:999px;background:var(--l);color:var(--c)}
+.pu .mini{position:absolute;left:107px;top:28px;width:200px;height:356px;border-radius:24px;background:#323232;border:5px solid #1a1a1a;overflow:hidden}
+.pu .mini .mc{position:absolute;left:10px;right:10px;top:110px;height:100px;border-radius:10px;background:linear-gradient(120deg,#3a6fe0,#1a2a5a)}
+.pu .mini .mt{position:absolute;left:8px;right:8px;top:228px;text-align:center;font-weight:800;font-size:19px;line-height:1.1;color:#fff}
+.pu .mini .mt u{text-decoration:none;color:var(--l)}
 </style>
 </head>
 <body>
@@ -131,18 +145,28 @@ img{display:block}
 </div>
 
 <div class="panel" id="s7" style="background:var(--c)">
-  <div class="a" style="left:0;top:40px;opacity:.35">
-    <div class="row" id="row1" style="margin-bottom:26px"></div>
-    <div class="row" id="row2" style="margin-left:-160px;margin-bottom:26px"></div>
-    <div class="row" id="row3"></div>
+  <div class="a ctr" id="lv" style="top:78px"><span class="live"><i></i>Live pilots</span></div>
+  <div class="a H ctr" style="top:136px;font-size:84px"><span class="mw"><span id="o1">Already running. <span style="color:var(--l)">With real brands.</span></span></span></div>
+  <div class="a pu" id="u1" style="left:96px">
+    <div class="out"><div class="ok">Made with Kairos</div><img id="fo1" src="assets/fmpk-out1.webp"><img id="fo2" src="assets/fmpk-out2.webp"><img id="fo3" src="assets/fmpk-out3.webp" style="object-position:50% 30%"></div>
+    <img class="av" src="assets/fmpk-logo.jpg">
+    <div class="meta"><b>footballmerchandise.pk</b><span>Football kits store, Pakistan</span><em>Product shots</em></div>
   </div>
-  <div class="full" style="background:radial-gradient(900px 500px at 50% 50%,rgba(50,50,50,.96),rgba(50,50,50,.55))"></div>
-  <div class="a H ctr" style="top:330px;font-size:130px">
-    <span class="mw"><span id="o1">Three pipelines.</span></span>
-    <span class="mw"><span id="o2" style="color:var(--l)">One studio.</span></span>
+  <div class="a pu" id="u2" style="left:534px">
+    <div class="out"><div class="ok">Made with Kairos</div><img id="qo" src="assets/q3dp-out.webp" style="object-position:0 0"></div>
+    <img class="av" src="assets/q3dp-logo.png">
+    <div class="meta"><b>Q3DP · quick3dp.com</b><span>3D printing studio at NSTP</span><em>Carousels + mockups</em></div>
   </div>
-  <div class="a mono ctr" id="o3" style="top:690px;font-size:22px;color:rgba(249,250,251,.7)">Already in pilot with</div>
-  <div class="a ctr" id="o4" style="top:740px;font-size:38px;font-weight:600;letter-spacing:-.02em">footballmerchandise.pk &nbsp;·&nbsp; Q3DP &nbsp;·&nbsp; gaming creators &nbsp;·&nbsp; agencies</div>
+  <div class="a pu" id="u3" style="left:972px">
+    <div class="out"><div class="ok">Made with Kairos</div><img id="ho" src="assets/bold.webp"></div>
+    <img class="av" src="assets/humza.png">
+    <div class="meta"><b>Humza Malik</b><span>Short Form Creator @ Raw Theory<br>3K+ followers</span><em>LinkedIn carousels</em></div>
+  </div>
+  <div class="a pu" id="u4" style="left:1410px">
+    <div class="out" style="background:linear-gradient(160deg,#0e48c3,#1d1d1d)"><div class="ok">Made with Kairos</div><div class="mini"><div class="mc"></div><div class="mt">HE <u>CLUTCHED</u><br>A 1V4</div></div></div>
+    <div class="av" style="background:var(--b);display:flex;align-items:center;justify-content:center"><svg width="34" height="34" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="#bcd652"/></svg></div>
+    <div class="meta"><b>Gaming YouTuber</b><span>Long streams, needed subscribers</span><em>Long video → Reels</em></div>
+  </div>
 </div>
 
 <div class="panel" id="s8" style="background:var(--l);color:var(--c)">
@@ -157,8 +181,7 @@ img{display:block}
 <script>
 const $=s=>document.getElementById(s);
 (()=>{let h='';for(let i=0;i<120;i++){const v=14+Math.abs(Math.sin(i*1.3)*44+Math.sin(i*.29)*26);h+=`<i style="height:${Math.min(88,v)}px"></i>`}$('bars').innerHTML=h;
-const imgs=['shirt-front-after','serum-after-1','candy-after','bold','editorial','midnight','notebook','fashion-result'];
-['row1','row2','row3'].forEach((r,k)=>{let s='';for(let i=0;i<14;i++){s+=`<div class="tile"><img src="assets/${imgs[(i*3+k*5)%imgs.length]}.webp"></div>`}$(r).innerHTML=s;});})();
+})();
 
 const E={x:t=>t===1?1:1-Math.pow(2,-10*t),io:t=>t<.5?8*t*t*t*t:1-Math.pow(-2*t+2,4)/2,l:t=>t};
 const T=[];const tw=(id,st,du,fr,to,e='x')=>T.push({id,st,du,fr,to,e});
@@ -207,10 +230,11 @@ tw('nt',42.6,.6,{o:1,y:0},{o:0,y:-40},'io');
   tw(d,42.9+i*.12,1.1,{o:0,x:0,y:120,ry:-50,s:.7,r:0},{o:1,x:x+40,y:0,ry:r*1.5,s:1,r:r*.3});
 });
 fade('k2',44.8,.8,20);
-// S7 connected
-wipe('s7',48.6);
-tw('row1',48.6,7,{x:0},{x:-700},'l');tw('row2',48.6,7,{x:-700},{x:0},'l');tw('row3',48.6,7,{x:0},{x:-700},'l');
-up('o1',49.3);up('o2',49.7);fade('o3',51.0,.7,10);fade('o4',51.3,.8,20);
+// S7 live pilots
+wipe('s7',47.0);fade('lv',47.5,.6,10);up('o1',47.7);
+['u1','u2','u3','u4'].forEach((u,i)=>tw(u,48.3+i*.18,1.0,{o:0,y:120,rx:18},{o:1,y:0,rx:0}));
+tw('fo2',50.4,.6,{o:0},{o:1},'io');tw('fo3',52.2,.6,{o:0},{o:1},'io');
+tw('qo',48.3,6.5,{s:1.0,y:0},{s:1.12,y:-10},'l');tw('ho',48.3,6.5,{s:1.0},{s:1.1},'l');
 // S8 end
 wipe('s8',54.8);
 tw('lg',55.3,1.3,{o:0,s:.8,bl:24},{o:1,s:1,bl:0});
