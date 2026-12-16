@@ -87,7 +87,7 @@ The modules talk to each other only through JSON files with a fixed format, so e
 | vision | little or no speech | frame descriptions from a vision model |
 | both | partial speech | transcript and frame descriptions merged |
 
-It also labels the genre, finds the shot boundaries (FFmpeg scene detection).
+It labels the genre and finds the shot boundaries (FFmpeg scene detection).
 
 **Decision** reads the transcript in windows, proposes clips and moves each start and end to a sentence edge. It scores every clip on hook, self-containment, emotional peak, pacing, retention risk and genre fit. It removes duplicates, then compares the best clips in pairs, in both orders, to set the final rank.
 
@@ -106,7 +106,7 @@ Updated 14 December 2026.
 | Product shots | Done. Automatic check of the result is planned |
 | Carousels | Done. Carousel from a processed video is planned |
 | Web app with local runner | Done. Jobs are lost when the server restarts |
-| Vision route, genre label and shot boundaries | Done on `rameen/vision-genre` (gemini-2.5-flash-lite via OpenRouter, cached). Waiting for review |
+| Vision route, genre label and shot boundaries | Done. Uses gemini-2.5-flash-lite through OpenRouter, with a cache |
 | Render: vertical crop, captions, thumbnails | Planned. The web app cuts plain clips for now |
 | API, shared job queue and database | Planned |
 
