@@ -12,7 +12,6 @@ CACHE_DIR = REPO_ROOT / "data" / "cache"
 ASR_CACHE_DIR = CACHE_DIR / "asr"
 VISION_CACHE_DIR = CACHE_DIR / "vision"
 GENRE_CACHE_DIR = CACHE_DIR / "genre"
-MODELS_DIR = REPO_ROOT / "data" / "models"  # downloaded model files, never committed
 
 AUDIO_SAMPLE_RATE = 16000
 AUDIO_CHANNELS = 1
@@ -75,24 +74,6 @@ class ShotSettings:
 
 
 SHOTS = ShotSettings()
-
-
-@dataclass(frozen=True)
-class FaceSettings:
-    """Settings for face detection (OpenCV YuNet), written to faces.json."""
-
-    sample_rate: float = 2.0  # frames checked per second of video
-    score_threshold: float = 0.6  # YuNet confidence below this is not a face
-    nms_threshold: float = 0.3  # overlap above which two boxes count as the same face
-    min_face_frac: float = 0.03  # faces shorter than this fraction of the frame height are dropped
-    analysis_width: int = 640  # frames wider than this are scaled down first (0 means real size)
-    # Official OpenCV model (MIT licence): huggingface.co/opencv/face_detection_yunet
-    model_file: str = "face_detection_yunet_2023mar.onnx"
-    model_url: str = "https://huggingface.co/opencv/face_detection_yunet/resolve/main/face_detection_yunet_2023mar.onnx"
-    model_sha256: str = "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4"
-
-
-FACES = FaceSettings()
 
 
 def vision_settings_from_env() -> VisionSettings:
