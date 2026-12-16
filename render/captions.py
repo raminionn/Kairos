@@ -1,8 +1,9 @@
 """Captions: group transcript words into short lines and write an ASS subtitle file.
 
 The caption style is plain yellow text, bottom centre, with a thin black
-outline so it stays readable on bright pictures. To change the look, edit
-the constants below.
+outline so it stays readable on bright pictures. The hook is bold white text
+on a dark box at the top for the first few seconds. To change the look,
+edit the constants below.
 """
 from __future__ import annotations
 
@@ -18,6 +19,16 @@ OUTLINE_COLOUR = "&H00000000"
 OUTLINE_SIZE = 4          # set to 0 for no outline
 MARGIN_BOTTOM = 380       # keeps text above the phone app's buttons
 MARGIN_SIDES = 80
+
+# --- hook (the clip's hook_text, shown at the start) ---
+HOOK_FONT_SIZE = 64
+HOOK_TEXT = "&H00FFFFFF"  # white
+HOOK_BOX = "&H00232323"   # near black
+HOOK_PADDING = 18         # box padding around the text
+HOOK_MARGIN_TOP = 260     # clear of the phone app's top bar
+HOOK_MARGIN_SIDES = 110
+HOOK_SECONDS = 3.0
+HOOK_FADE_MS = 200
 
 # --- grouping ---
 MAX_WORDS = 4
@@ -77,10 +88,18 @@ def _clean(text: str) -> str:
     return " ".join(text.split())
 
 
-def build_ass(phrases: list[Phrase], clip_start: float, clip_end: float) -> str | None:
+def build_ass(phrases: list[Phrase], clip_start: float, clip_end: float,
+              hook: str | None = None) -> str | None:
     """ASS file text for one clip, times shifted so the clip starts at 0.
-    Returns None when no caption falls inside the clip."""
+    `hook` is shown at the top for the first HOOK_SECONDS.
+    Returns None when there is no hook and no caption falls inside the clip."""
     events = []
+    hook_text = _clean(hook or "")
+    if hook_text:
+        events.append(
+            f"Dialogue: 1,{_ts(0)},{_ts(min(HOOK_SECONDS, clip_end - clip_start))},Hook,,0,0,0,,"
+            f"{{\\fad({HOOK_FADE_MS},{HOOK_FADE_MS})}}{hook_text}"
+        )
     for i, p in enumerate(phrases):
         start, end = max(p.start, clip_start), min(p.end, clip_end)
         if end <= start:
@@ -105,6 +124,7 @@ ScaledBorderAndShadow: yes
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
 Style: Cap,{FONT},{FONT_SIZE},{YELLOW},{YELLOW},{OUTLINE_COLOUR},{OUTLINE_COLOUR},-1,0,0,0,100,100,0,0,1,{OUTLINE_SIZE},0,2,{MARGIN_SIDES},{MARGIN_SIDES},{MARGIN_BOTTOM},1
+Style: Hook,{FONT},{HOOK_FONT_SIZE},{HOOK_TEXT},{HOOK_TEXT},{HOOK_BOX},{HOOK_BOX},-1,0,0,0,100,100,0,0,3,{HOOK_PADDING},0,8,{HOOK_MARGIN_SIDES},{HOOK_MARGIN_SIDES},{HOOK_MARGIN_TOP},1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text

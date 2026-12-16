@@ -18,11 +18,12 @@ class ClipResult:
     thumbnail: Path | None = None
     error: str | None = None
     captions: bool = False
+    hook: bool = False
 
 
 def render_all(clips: list[Clip], source: Path, out_dir: Path, on_result=None,
                words: list[Word] | None = None,
-               background: Path | None = DEFAULT_BACKGROUND) -> list[ClipResult]:
+               background: Path | None = DEFAULT_BACKGROUND, hook: bool = True) -> list[ClipResult]:
     require_tools()
     if background is not None and not Path(background).is_file():
         raise FFmpegError(f"background image not found: {background}")
@@ -33,7 +34,7 @@ def render_all(clips: list[Clip], source: Path, out_dir: Path, on_result=None,
     clips_dir = out_dir / "clips"
     results: list[ClipResult] = []
     for clip in sorted(clips, key=lambda c: c.rank):
-        result = _render_one(clip, source, clips_dir, total, words, background)
+        result = _render_one(clip, source, clips_dir, total, words, background, hook)
         results.append(result)
         if on_result:
             on_result(result)
@@ -41,14 +42,16 @@ def render_all(clips: list[Clip], source: Path, out_dir: Path, on_result=None,
 
 
 def _render_one(clip: Clip, source: Path, clips_dir: Path, total: float,
-                words: list[Word] | None = None, background: Path | None = None) -> ClipResult:
+                words: list[Word] | None = None, background: Path | None = None,
+                hook: bool = True) -> ClipResult:
     if clip.end > total + 0.05:
         return ClipResult(clip, False, error=f"end {clip.end:.2f}s is past the video length {total:.2f}s")
     video = clips_dir / f"{clip.id}.mp4"
     thumb = clips_dir / f"{clip.id}.jpg"
     try:
-        captioned = render_clip(source, clip, video, words, background)
+        captioned = render_clip(source, clip, video, words, background, hook)
         make_thumbnail(video, clip.duration, thumb)
     except FFmpegError as exc:
         return ClipResult(clip, False, error=str(exc))
-    return ClipResult(clip, True, video=video, thumbnail=thumb, captions=captioned)
+    return ClipResult(clip, True, video=video, thumbnail=thumb, captions=captioned,
+                      hook=hook and bool(clip.hook_text))

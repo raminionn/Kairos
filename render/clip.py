@@ -54,16 +54,19 @@ def background_graph(fw: int, fh: int) -> str:
 
 
 def render_clip(source: Path, clip: Clip, out_path: Path, words: list[Word] | None = None,
-                background: Path | None = DEFAULT_BACKGROUND) -> bool:
+                background: Path | None = DEFAULT_BACKGROUND, hook: bool = True) -> bool:
     """Render the clip.
 
     - A video that is not 9:16 is shown whole as a rounded card on the background image.
     - A video that is (about) 9:16, or background=None, is cropped to fill the frame.
     - `words` (source-video timings) adds burned-in yellow captions.
+    - `hook` shows the clip's hook_text at the top for the first few seconds.
     Returns True when captions were added."""
     out_path.parent.mkdir(parents=True, exist_ok=True)
     source = Path(source).resolve()
-    ass_text = build_ass(group_words(words), clip.start, clip.end) if words else None
+    phrases = group_words(words) if words else []
+    has_captions = build_ass(phrases, clip.start, clip.end) is not None
+    ass_text = build_ass(phrases, clip.start, clip.end, clip.hook_text if hook else None)
     captions = ",ass=captions.ass" if ass_text else ""
 
     use_card = False
@@ -102,7 +105,7 @@ def render_clip(source: Path, clip: Clip, out_path: Path, words: list[Word] | No
             "-movflags", "+faststart",
             str(Path(out_path).resolve()),
         ], cwd=tmp)
-    return ass_text is not None
+    return has_captions
 
 
 def make_thumbnail(video: Path, duration: float, out_path: Path) -> None:

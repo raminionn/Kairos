@@ -46,3 +46,13 @@ def test_missing_field_and_duplicates(tmp_path):
 def test_missing_file(tmp_path):
     with pytest.raises(ClipsFileError, match="not found"):
         load_clips(tmp_path / "nope.json")
+
+
+def test_hook_text_is_optional_and_tidied(tmp_path):
+    import json
+    from render.models import load_clips
+    p = tmp_path / "clips.json"
+    p.write_text(json.dumps([{"id": "a", "start": 0, "end": 5, "rank": 1, "hook_text": "  Big \n news "},
+                             {"id": "b", "start": 0, "end": 5, "rank": 2, "hook_text": 3}]))
+    a, b = load_clips(p).clips
+    assert a.hook_text == "Big news" and b.hook_text == ""

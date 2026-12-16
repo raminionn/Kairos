@@ -25,6 +25,8 @@ def build_parser() -> argparse.ArgumentParser:
                    help="understanding.json with word times, used for captions "
                         "(default: understanding.json next to clips.json, if it exists)")
     p.add_argument("--no-captions", action="store_true", help="do not burn in captions")
+    p.add_argument("--no-hook", action="store_true",
+                   help="do not show the clip's hook_text at the start of the reel")
     p.add_argument("--no-background", action="store_true",
                    help="crop the video to fill the frame instead of placing it on the background image")
     return p
@@ -32,7 +34,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 def _report(r: ClipResult) -> None:
     if r.ok:
-        tag = " +captions" if r.captions else ""
+        tag = (" +captions" if r.captions else "") + (" +hook" if r.hook else "")
         print(f"  ok     #{r.clip.rank} {r.clip.id}{tag} -> {r.video}")
     else:
         print(f"  FAILED #{r.clip.rank} {r.clip.id}: {r.error}", file=sys.stderr)
@@ -84,7 +86,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         background = None if args.no_background else DEFAULT_BACKGROUND
         results = render_all(clips_file.clips, source, args.out_dir, on_result=_report,
-                             words=words, background=background)
+                             words=words, background=background, hook=not args.no_hook)
     except FFmpegError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2

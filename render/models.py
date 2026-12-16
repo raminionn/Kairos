@@ -1,7 +1,7 @@
 """Clip model and clips.json loader.
 
-Render only needs `id`, `start`, `end` and `rank`. Any other field in
-clips.json is ignored here, so contract changes (PR #8) do not break render.
+Render needs `id`, `start`, `end` and `rank`. `hook_text` is optional and
+shown at the top of the reel. Any other field in clips.json is ignored here.
 """
 from __future__ import annotations
 
@@ -20,6 +20,7 @@ class Clip:
     start: float
     end: float
     rank: int
+    hook_text: str = ""
 
     @property
     def duration(self) -> float:
@@ -56,7 +57,9 @@ def _parse_clip(raw: object, index: int) -> Clip:
     if end <= start:
         raise ClipsFileError(f"clip {clip_id}: end ({end}) must be greater than start ({start})")
 
-    return Clip(id=clip_id, start=start, end=end, rank=rank)
+    hook = raw.get("hook_text")
+    hook_text = " ".join(hook.split()) if isinstance(hook, str) else ""
+    return Clip(id=clip_id, start=start, end=end, rank=rank, hook_text=hook_text)
 
 
 def load_clips(path: str | Path) -> ClipsFile:
