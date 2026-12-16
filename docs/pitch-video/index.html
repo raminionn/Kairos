@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kairos pitch video</title>
+<style>
+@font-face{font-family:Geist;src:url(assets/Geist.ttf);font-weight:100 900}
+@font-face{font-family:GeistMono;src:url(assets/GeistMono-Bold.ttf);font-weight:700}
+:root{--lime:#bcd652;--char:#323232;--ink:#13141d;--card:#1e202b;--card2:#222432;--blue:#3a6fe0;--txt:#f2f2f2;--mut:#9a9caa}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1920px;height:1080px;overflow:hidden;background:var(--ink)}
+body{font-family:Geist,Inter,sans-serif;color:var(--txt)}
+#stage{position:absolute;inset:0;background:radial-gradient(1200px 700px at 70% 20%,#1f2333 0%,var(--ink) 70%)}
+.scene{position:absolute;inset:0;opacity:0}
+.a{position:absolute}
+.mono{font-family:GeistMono,monospace;font-weight:700;letter-spacing:.04em}
+.lime{color:var(--lime)}
+.tag{position:absolute;left:120px;top:90px;font-size:26px;color:var(--lime)}
+.h{font-weight:700;letter-spacing:-.03em;line-height:1.02}
+.card{background:var(--card);border:1px solid #2e3142;border-radius:28px}
+.chip{display:inline-block;padding:12px 22px;border-radius:999px;background:#2a2d3c;font-size:24px;margin-right:12px}
+.chip.l{background:var(--lime);color:var(--char);font-weight:700}
+img{display:block}
+/* scene 1 */
+.task{left:120px;width:760px;height:132px;padding:26px 34px;display:flex;align-items:center;gap:28px}
+.task .ic{width:80px;height:80px;border-radius:20px;background:#2a2d3c;display:flex;align-items:center;justify-content:center;font-size:40px}
+.task b{display:block;font-size:32px;font-weight:600}
+.task span{font-size:22px;color:var(--mut)}
+.task .cost{margin-left:auto;font-size:20px;color:#ff8a7a;text-align:right}
+/* reels */
+.src{left:110px;top:250px;width:860px;height:484px;border-radius:24px;overflow:hidden}
+.game{position:absolute;inset:0;background:linear-gradient(135deg,#1b3a5c,#3b1f5e 55%,#0f2a2a)}
+.game:before{content:"";position:absolute;left:0;right:0;bottom:0;height:42%;background:linear-gradient(180deg,transparent,#0b0d14 90%)}
+.hud{position:absolute;font-family:GeistMono;font-size:18px;color:#fff;opacity:.85}
+.xhair{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px;border:3px solid #fff;border-radius:50%;opacity:.7}
+.tl{left:110px;top:760px;width:860px;height:120px}
+.wave{position:absolute;left:0;top:0;right:0;height:80px;display:flex;align-items:center;gap:4px}
+.wave i{flex:1;background:#3a3e52;border-radius:3px}
+.seg{position:absolute;top:-6px;height:92px;border:3px solid var(--lime);border-radius:10px;background:rgba(188,214,82,.15)}
+.seg em{position:absolute;top:-40px;left:0;font-style:normal;font-family:GeistMono;font-size:20px;color:var(--lime);white-space:nowrap}
+.ph{position:absolute;left:0;top:-14px;width:4px;height:108px;background:#fff;border-radius:2px}
+.phone{width:270px;height:480px;border-radius:30px;overflow:hidden;border:4px solid #3a3d4e;background:#000}
+.phone .bg{position:absolute;inset:-20px;background:linear-gradient(160deg,#2c4a7a,#5a2f7a);filter:blur(18px);opacity:.8}
+.phone .mid{position:absolute;left:10px;right:10px;top:150px;height:140px;border-radius:12px;overflow:hidden}
+.phone .cap{position:absolute;left:14px;right:14px;top:316px;text-align:center;font-weight:800;font-size:24px;line-height:1.15;text-transform:uppercase;text-shadow:0 2px 6px #000}
+.phone .cap u{text-decoration:none;color:var(--lime)}
+.phone .hd{position:absolute;left:14px;right:14px;top:70px;text-align:center;font-weight:700;font-size:19px}
+.phone .score{position:absolute;right:12px;bottom:14px;background:var(--lime);color:var(--char);font-family:GeistMono;font-size:17px;padding:6px 12px;border-radius:999px}
+.ba{left:120px;top:930px;display:flex;gap:20px;font-size:28px}
+.ba div{padding:16px 28px;border-radius:16px}
+.ba .b{background:#3a2326;color:#ffb3a8}
+.ba .f{background:rgba(188,214,82,.16);color:var(--lime);font-weight:600}
+/* product */
+.pc{left:180px;top:200px;width:600px;height:745px;border-radius:28px;overflow:hidden;background:#fff}
+.pc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pc .af{clip-path:inset(0 100% 0 0)}
+.pc .ln{position:absolute;top:0;bottom:0;width:5px;background:var(--lime);box-shadow:0 0 18px var(--lime)}
+.lbl{position:absolute;top:22px;padding:8px 16px;border-radius:999px;font-family:GeistMono;font-size:18px}
+.lbl.b{left:22px;background:rgba(0,0,0,.65);color:#fff}
+.lbl.f{right:22px;background:var(--lime);color:var(--char)}
+.ptxt{left:900px;width:880px}
+/* carousel */
+.notes{left:120px;top:250px;width:580px;height:460px;padding:44px;font-size:34px;line-height:1.5}
+.notes pre{font-family:Geist;white-space:pre-wrap}
+.cur{display:inline-block;width:3px;height:38px;background:var(--lime);vertical-align:middle}
+.slide{width:290px;height:362px;border-radius:18px;overflow:hidden;box-shadow:0 30px 60px rgba(0,0,0,.5)}
+.slide img{width:100%;height:100%;object-fit:cover}
+.slab{position:absolute;bottom:-50px;left:0;right:0;text-align:center;font-family:GeistMono;font-size:20px;color:var(--mut)}
+/* collage */
+.tile{border-radius:20px;overflow:hidden;box-shadow:0 24px 50px rgba(0,0,0,.45)}
+.tile img{width:100%;height:100%;object-fit:cover}
+.pu{width:400px;height:150px;padding:26px 30px}
+.pu b{font-size:29px;display:block;margin-bottom:8px}
+.pu span{font-size:22px;color:var(--mut)}
+.strike{position:relative;font-size:46px;color:var(--mut);margin-bottom:22px}
+.strike:after{content:"";position:absolute;left:-6px;top:52%;height:4px;background:#ff8a7a;width:var(--w,0%)}
+</style>
+</head>
+<body>
+<div id="stage">
+
+<!-- S1 HOOK -->
+<div class="scene" id="s1">
+  <div class="a mono" id="clock" style="left:120px;top:110px;font-size:30px;color:var(--mut)">02:00 AM</div>
+  <div class="a h" id="s1h" style="left:120px;top:170px;font-size:84px;width:900px">One creator.<br>Three jobs due.</div>
+  <div class="a card task" id="t1" style="top:430px"><div class="ic">🎮</div><div><b>Cut a 40 min stream into reels</b><span>Needs subscribers, not just views</span></div><div class="cost">Video editor</div></div>
+  <div class="a card task" id="t2" style="top:590px"><div class="ic">👕</div><div><b>List new merch in the store</b><span>Phone photos look cheap</span></div><div class="cost">Photographer<br>+ designer</div></div>
+  <div class="a card task" id="t3" style="top:750px"><div class="ic">📊</div><div><b>Post a LinkedIn carousel</b><span>Due tomorrow morning</span></div><div class="cost">Graphic designer</div></div>
+  <div class="a h" id="s1q" style="left:1000px;top:470px;font-size:72px;width:820px">3 tools.<br>3 hires.<br><span style="color:#ff8a7a">1 long night.</span></div>
+</div>
+
+<!-- S2 BRAND -->
+<div class="scene" id="s2">
+  <img class="a" id="logo2" src="assets/kairos-logo-lime.png" style="left:330px;top:250px;height:580px">
+  <div class="a h" id="s2h" style="left:900px;top:360px;font-size:96px;width:900px">One AI studio.<br><span class="lime">Every format.</span></div>
+  <div class="a" id="s2s" style="left:904px;top:630px;font-size:34px;color:var(--mut);width:860px">Upload once. Get reels, studio product shots and carousels, all from one place.</div>
+</div>
+
+<!-- S3 REELS -->
+<div class="scene" id="s3">
+  <div class="tag mono" id="s3t">01 · LONG VIDEO → REELS</div>
+  <div class="a h" id="s3h" style="left:120px;top:140px;font-size:56px">Kairos watches the whole video and finds the moments.</div>
+  <div class="a src" id="src"><div class="game"></div><div class="xhair"></div>
+    <div class="hud" style="left:24px;top:20px">● LIVE  40:12</div><div class="hud" style="right:24px;top:20px">HP ████████░░</div>
+    <div class="hud" style="left:24px;bottom:22px;font-size:22px;font-family:Geist;font-weight:600">"no way he just clutched that 1v4..."</div>
+  </div>
+  <div class="a tl" id="tl"><div class="wave" id="wave"></div>
+    <div class="seg" id="g1" style="left:14%;width:9%"><em>#2 · 88</em></div>
+    <div class="seg" id="g2" style="left:46%;width:11%"><em>#1 · 92</em></div>
+    <div class="seg" id="g3" style="left:78%;width:8%"><em>#3 · 81</em></div>
+    <div class="ph" id="ph"></div>
+  </div>
+  <div class="a phone" id="p1" style="left:1020px;top:250px"><div class="bg"></div><div class="hd">Clutch 1v4 🔥</div><div class="mid game"></div><div class="cap">NO WAY HE <u>CLUTCHED</u> THAT</div><div class="score">#1 · 92</div></div>
+  <div class="a phone" id="p2" style="left:1310px;top:250px"><div class="bg" style="background:linear-gradient(160deg,#1f5a4a,#2c3a7a)"></div><div class="hd">The worst drop ever</div><div class="mid game" style="background:linear-gradient(135deg,#2a5a3c,#1f2a5e)"></div><div class="cap">WE LANDED <u>RIGHT</u> ON THEM</div><div class="score">#2 · 88</div></div>
+  <div class="a phone" id="p3" style="left:1600px;top:250px"><div class="bg" style="background:linear-gradient(160deg,#6a3a2a,#3a2a6a)"></div><div class="hd">Chat called it</div><div class="mid game" style="background:linear-gradient(135deg,#5c3a1b,#2f1f5e)"></div><div class="cap">CHAT <u>KNEW</u> BEFORE ME</div><div class="score">#3 · 81</div></div>
+  <div class="a" id="s3r" style="left:1020px;top:760px;width:860px;font-size:24px;color:var(--mut);line-height:1.5">Ranked with reasons · 9:16 with captions · horizontal clip in a card, the format trending on Instagram</div>
+  <div class="a ba" id="s3ba"><div class="b">Before: 2 reels = a full night</div><div class="f">After: 12 min video → ranked reels in 4 min 6 s</div></div>
+</div>
+
+<!-- S4 PRODUCT -->
+<div class="scene" id="s4">
+  <div class="tag mono">02 · PHONE PHOTO → STUDIO SHOT</div>
+  <div class="a pc" id="pc1"><img src="assets/shirt-front-before.webp"><img class="af" id="w1" src="assets/shirt-front-after.webp"><div class="ln" id="l1"></div><div class="lbl b">BEFORE</div><div class="lbl f" id="f1">AFTER</div></div>
+  <div class="a pc" id="pc2"><img src="assets/serum-before.webp"><img class="af" id="w2" src="assets/serum-after-1.webp"><div class="ln" id="l2"></div><div class="lbl b">BEFORE</div><div class="lbl f" id="f2">AFTER</div></div>
+  <div class="a pc" id="pc3"><img src="assets/candy-before.webp"><img class="af" id="w3" src="assets/candy-after.webp"><div class="ln" id="l3"></div><div class="lbl b">BEFORE</div><div class="lbl f" id="f3">AFTER</div></div>
+  <div class="a ptxt h" id="s4h" style="top:240px;font-size:76px">Snap it on your phone.<br><span class="lime">Sell it like a studio.</span></div>
+  <div class="a ptxt" id="pt1" style="top:520px;font-size:34px"><span class="mono lime" style="font-size:24px">APPAREL</span><br>Wrinkled shirt on a wall → clean flat lay</div>
+  <div class="a ptxt" id="pt2" style="top:520px;font-size:34px"><span class="mono lime" style="font-size:24px">SKINCARE</span><br>Plain packshot → styled ad scene, label kept exact</div>
+  <div class="a ptxt" id="pt3" style="top:520px;font-size:34px"><span class="mono lime" style="font-size:24px">FOOD</span><br>Catalogue cut-out → scroll-stopping hero shot</div>
+  <div class="a ptxt" id="s4c" style="top:700px"><span class="chip">5 styles</span><span class="chip">Real print kept (OCR)</span><span class="chip l">21 to 128 s</span></div>
+  <div class="a ba" id="s4ba" style="left:900px;top:840px"><div class="b">Before: photographer + designer</div><div class="f">After: one upload</div></div>
+</div>
+
+<!-- S5 CAROUSEL -->
+<div class="scene" id="s5">
+  <div class="tag mono">03 · NOTES → LINKEDIN CAROUSEL</div>
+  <div class="a h" style="left:120px;top:140px;font-size:56px">Rough notes in. Post-ready carousel out.</div>
+  <div class="a card notes" id="notes"><div class="mono" style="font-size:20px;color:var(--mut);margin-bottom:18px">YOUR NOTES</div><pre id="typed" data-full="Plan your week in 10 minutes&#10;- block deep work first&#10;- batch the small tasks&#10;- review every Friday"></pre></div>
+  <div class="a slide" id="c1" style="left:760px;top:300px"><img src="assets/editorial.webp"><div class="slab">Editorial</div></div>
+  <div class="a slide" id="c2" style="left:1035px;top:300px"><img src="assets/midnight.webp"><div class="slab">Midnight</div></div>
+  <div class="a slide" id="c3" style="left:1310px;top:300px"><img src="assets/bold.webp"><div class="slab">Bold</div></div>
+  <div class="a slide" id="c4" style="left:1570px;top:300px"><img src="assets/notebook.webp"><div class="slab">Notebook</div></div>
+  <div class="a" id="s5c" style="left:760px;top:760px"><span class="chip">4 themes</span><span class="chip">PDF + PNG</span><span class="chip">Layout guard</span><span class="chip l">2.1 to 15.4 s</span></div>
+  <div class="a ba" id="s5ba"><div class="b">Before: hours in a design tool</div><div class="f">After: seconds, on brand</div></div>
+</div>
+
+<!-- S6 CONNECTED + PILOTS -->
+<div class="scene" id="s6">
+  <div class="a h" id="s6h" style="left:120px;top:100px;font-size:72px;width:1700px">Not three tools. <span class="lime">One connected studio.</span></div>
+  <div class="a tile" id="k1" style="left:120px;top:250px;width:420px;height:236px"><img src="assets/fashion-result.webp"></div>
+  <div class="a tile" id="k2" style="left:560px;top:250px;width:190px;height:236px"><img src="assets/shirt-front-after.webp"></div>
+  <div class="a tile" id="k3" style="left:770px;top:250px;width:190px;height:236px"><img src="assets/serum-after-1.webp"></div>
+  <div class="a tile" id="k4" style="left:980px;top:250px;width:190px;height:236px"><img src="assets/candy-after.webp"></div>
+  <div class="a tile" id="k5" style="left:1190px;top:250px;width:190px;height:236px"><img src="assets/bold.webp"></div>
+  <div class="a tile" id="k6" style="left:1400px;top:250px;width:190px;height:236px"><img src="assets/editorial.webp"></div>
+  <div class="a tile" id="k7" style="left:1610px;top:250px;width:190px;height:236px"><img src="assets/midnight.webp"></div>
+  <div class="a mono" id="s6p" style="left:120px;top:560px;font-size:24px;color:var(--lime)">ALREADY IN USE BY PILOT USERS</div>
+  <div class="a card pu" id="u1" style="left:120px;top:620px"><b>footballmerchandise.pk</b><span>Studio shots for football merch</span></div>
+  <div class="a card pu" id="u2" style="left:540px;top:620px"><b>Q3DP · NSTP</b><span>Carousels + product mockups</span></div>
+  <div class="a card pu" id="u3" style="left:960px;top:620px"><b>Gaming YouTuber</b><span>Reels that bring subscribers</span></div>
+  <div class="a card pu" id="u4" style="left:1380px;top:620px;width:420px"><b>Hamza Malik</b><span>Agency owner, LinkedIn carousels</span></div>
+  <div class="a" id="s6s" style="left:120px;top:830px;font-size:32px;color:var(--mut);width:1700px">For marketing agencies, media teams, solo creators and online sellers.</div>
+</div>
+
+<!-- S7 CLOSE -->
+<div class="scene" id="s7">
+  <div class="a mono" style="left:160px;top:200px;font-size:26px;color:#ff8a7a">BEFORE</div>
+  <div class="a" style="left:160px;top:260px">
+    <div class="strike" id="x1">Video editor</div><div class="strike" id="x2">Graphic designer</div><div class="strike" id="x3">Studio photographer</div><div class="strike" id="x4">Long nights</div>
+  </div>
+  <div class="a mono" id="aft" style="left:160px;top:640px;font-size:26px;color:var(--lime)">AFTER</div>
+  <div class="a h" id="aft2" style="left:160px;top:690px;font-size:72px">Just Kairos.</div>
+  <img class="a" id="logo7" src="assets/kairos-logo-lime.png" style="left:1180px;top:170px;height:560px">
+  <div class="a h" id="s7t" style="left:1000px;top:780px;font-size:54px;width:820px;text-align:center">One AI studio. <span class="lime">Every format.</span></div>
+</div>
+
+</div>
+<script>
+const $=s=>document.getElementById(s);
+// waveform
+(()=>{const w=$('wave');let h='';for(let i=0;i<90;i++){const v=18+Math.abs(Math.sin(i*1.7)*40+Math.sin(i*.37)*22);h+=`<i style="height:${Math.min(80,v)}px"></i>`}w.innerHTML=h})();
+const E={o:t=>1-Math.pow(1-t,3),io:t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2,l:t=>t};
+const T=[];
+function tw(id,st,du,fr,to,e='o'){T.push({id,st,du,fr,to,e})}
+function inn(id,st,dy=40,du=.7){tw(id,st,du,{o:0,y:dy},{o:1,y:0})}
+function out(id,st,du=.5){tw(id,st,du,{o:1},{o:0},'io')}
+function scene(id,a,b){tw(id,a,.6,{o:0},{o:1},'io');tw(id,b-.6,.6,{o:1},{o:0},'io')}
+// ---------- S1 0-8
+scene('s1',0,8.2);
+inn('clock',.2);inn('s1h',.4,50,.9);
+tw('t1',1.4,.7,{o:0,x:-80},{o:1,x:0});tw('t2',2.1,.7,{o:0,x:-80},{o:1,x:0});tw('t3',2.8,.7,{o:0,x:-80},{o:1,x:0});
+inn('s1q',4.4,50,.9);
+// ---------- S2 8-13.5
+scene('s2',8,13.6);
+tw('logo2',8.2,1.2,{o:0,s:.8,r:-6},{o:1,s:1,r:0});inn('s2h',8.9,50,.9);inn('s2s',9.6);
+// ---------- S3 13.5-30
+scene('s3',13.4,30.2);
+inn('s3h',13.8);tw('src',14,.8,{o:0,s:.94},{o:1,s:1});inn('tl',14.4);
+tw('ph',14.6,5.2,{x:0},{x:856},'l');
+tw('g1',16.0,.4,{o:0,s:.6},{o:1,s:1});tw('g2',17.6,.4,{o:0,s:.6},{o:1,s:1});tw('g3',19.2,.4,{o:0,s:.6},{o:1,s:1});
+tw('p1',20.2,.8,{o:0,y:120,s:.85},{o:1,y:0,s:1});tw('p2',20.6,.8,{o:0,y:120,s:.85},{o:1,y:0,s:1});tw('p3',21.0,.8,{o:0,y:120,s:.85},{o:1,y:0,s:1});
+inn('s3r',22.2);inn('s3ba',24.2,30);
+// ---------- S4 30-47
+scene('s4',30,47.2);
+inn('s4h',30.4,50,.9);
+const P=[[31.2,'pc1','w1','l1','pt1'],[36.2,'pc2','w2','l2','pt2'],[41.2,'pc3','w3','l3','pt3']];
+P.forEach(([s,pc,w,l,pt],i)=>{
+  tw(pc,s,.7,{o:0,x:-60},{o:1,x:0});inn(pt,s+.2,30);
+  tw(w,s+1.2,1.8,{wipe:0},{wipe:100},'io');tw(l,s+1.2,1.8,{x:0,o:1},{x:595,o:1},'io');tw(l,s+3.0,.3,{o:1},{o:0});
+  if(i<2){out(pc,s+4.6,.4);out(pt,s+4.6,.4);}
+});
+inn('s4c',33.4,30);inn('s4ba',43.8,30);
+// ---------- S5 47-61
+scene('s5',47,61.2);
+inn('notes',47.4);tw('typed',47.9,3.6,{ch:0},{ch:110},'l');
+[['c1',51.8,-6],['c2',52.2,-2],['c3',52.6,2],['c4',53.0,6]].forEach(([c,s,r])=>tw(c,s,.8,{o:0,y:160,r:r*3,s:.8},{o:1,y:0,r:r,s:1}));
+inn('s5c',54.4,30);inn('s5ba',56.4,30);
+// ---------- S6 61-71
+scene('s6',61,71.4);
+inn('s6h',61.3,50,.8);
+['k1','k2','k3','k4','k5','k6','k7'].forEach((k,i)=>tw(k,61.8+i*.15,.7,{o:0,y:60,s:.9},{o:1,y:0,s:1}));
+inn('s6p',64.0,20);['u1','u2','u3','u4'].forEach((u,i)=>inn(u,64.3+i*.35,40));inn('s6s',66.6,20);
+// ---------- S7 71-80
+scene('s7',71,80.5);
+['x1','x2','x3','x4'].forEach((x,i)=>{inn(x,71.3+i*.25,20,.5);tw(x,72.8+i*.35,.4,{w:0},{w:108})});
+inn('aft',75.0,20);inn('aft2',75.2,40,.8);
+tw('logo7',75.6,1.2,{o:0,s:.85},{o:1,s:1});inn('s7t',76.6,30,.8);
+const DUR=80;
+// ---------- engine
+const els={};T.forEach(e=>{(els[e.id]=els[e.id]||[]).push(e)});
+function val(list,p,t){
+  const L=list.filter(e=>p in e.to);if(!L.length)return null;
+  let v=L[0].fr[p];
+  for(const e of L){ if(t<e.st)break; const k=Math.min(1,(t-e.st)/e.du); const a=e.fr[p], b=e.to[p]; v=a+(b-a)*E[e.e](k);}
+  return v;
+}
+const P0=['o','x','y','s','r','wipe','ch','w'];
+window.render=function(t){
+  for(const id in els){const el=$(id),L=els[id],v={};P0.forEach(p=>v[p]=val(L,p,t));
+    if(v.o!==null)el.style.opacity=v.o;
+    if(v.x!==null||v.y!==null||v.s!==null||v.r!==null)el.style.transform=`translate(${v.x||0}px,${v.y||0}px) scale(${v.s===null?1:v.s}) rotate(${v.r||0}deg)`;
+    if(v.wipe!==null)el.style.clipPath=`inset(0 ${100-v.wipe}% 0 0)`;
+    if(v.ch!==null){el.textContent=el.dataset.full.slice(0,Math.round(v.ch));}
+    if(v.w!==null)el.style.setProperty('--w',v.w+'%');
+  }
+  // clock 01:58 -> 02:14 across S1
+  const m=118+Math.floor(Math.min(8,t)*2);$('clock').textContent=`0${Math.floor(m/60)}:${String(m%60).padStart(2,'0')} AM`;
+  // subtle camera drift on game footage
+  document.querySelectorAll('.game').forEach((g,i)=>g.style.backgroundPosition=`${(t*12+i*40)%400}px 0`);
+};
+window.DUR=DUR;
+// live preview when opened in a browser
+if(!/render=1/.test(location.search)){const t0=performance.now();(function loop(){render(((performance.now()-t0)/1000)%DUR);requestAnimationFrame(loop)})();}
+</script>
+</body>
+</html>
