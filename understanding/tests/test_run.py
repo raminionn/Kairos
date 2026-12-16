@@ -266,3 +266,27 @@ def test_failed_run_removes_the_old_faces_json(tmp_path, monkeypatch):
     with pytest.raises(run_module.RunError):
         run_module.run(Path("unused.mp4"), out_dir=tmp_path)
     assert not (tmp_path / "faces.json").exists()
+
+
+INPUT_ERRORS = [
+    (FileNotFoundError("data/videos/missing.mp4"), "missing.mp4"),
+    (ValueError("C:/elsewhere/x.mp4 is outside the repo; put videos under data/videos"), "outside the repo"),
+    (RuntimeError("ffprobe not found on PATH"), "ffprobe not found"),
+    (subprocess.CalledProcessError(1, ["C:/tools/ffprobe.EXE", "-v", "error", "x.mp4"],
+                                   stderr="x.mp4: Invalid data found when processing input\n"),
+     "ffprobe failed (exit 1): x.mp4: Invalid data found when processing input"),
+]
+
+
+@pytest.mark.parametrize("error,expected", INPUT_ERRORS, ids=lambda e: type(e).__name__ if isinstance(e, Exception) else "")
+def test_bad_input_gives_a_clear_error_and_exit_1(tmp_path, monkeypatch, capsys, error, expected):
+    def broken(video, video_id=None):
+        raise error
+    monkeypatch.setattr(run_module, "ingest", broken)
+    monkeypatch.setattr(sys, "argv", ["understanding.run", "x.mp4", "--out", str(tmp_path)])
+    with pytest.raises(SystemExit) as e:
+        run_module.main()
+    assert e.value.code == 1
+    err = capsys.readouterr().err
+    assert err.startswith("error: ") and expected in err
+    assert "Traceback" not in err and "ffprobe.EXE" not in err
