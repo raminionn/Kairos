@@ -5,9 +5,9 @@
 <title>Kairos, 60 second pitch</title>
 <style>
 @font-face{font-family:Geist;src:url(assets/Geist.ttf);font-weight:100 900}
-:root{--c:#323232;--l:#bcd652;--b:#0e48c3;--w:#f9fafb;--card:#2a2a2a;--line:#3d3d3d}
+:root{--c:#16160f;--l:#bcd652;--b:#1f47c4;--w:#16160f;--bg:#f6f5f0;--g:#55554f;--card:#ffffff;--line:#d3d1c7}
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{width:1920px;height:1080px;overflow:hidden;background:var(--c)}
+html,body{width:1920px;height:1080px;overflow:hidden;background:var(--bg)}
 body{font-family:Geist,sans-serif;color:var(--w);-webkit-font-smoothing:antialiased}
 .a{position:absolute}
 .full{position:absolute;inset:0}
@@ -25,18 +25,19 @@ img,video{display:block}
 .who{display:flex;align-items:center;gap:20px}
 .who .av{width:84px;height:84px;border-radius:50%;object-fit:cover;flex:none}
 .who b{display:block;font-size:32px;font-weight:700;letter-spacing:-.02em}
-.who span{display:block;font-size:21px;color:rgba(249,250,251,.65);margin-top:4px}
-.who em{font-style:normal;font-size:16px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--l);display:flex;align-items:center;gap:8px;margin-bottom:6px}
-.who em:before{content:"";width:9px;height:9px;border-radius:50%;background:var(--l);box-shadow:0 0 0 5px rgba(188,214,82,.25)}
+.who span{display:block;font-size:21px;color:var(--g);margin-top:4px}
+.who em{font-style:normal;font-size:16px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--b);display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.who em:before{content:"";width:9px;height:9px;border-radius:50%;background:currentColor;box-shadow:0 0 0 5px rgba(31,71,196,.15)}
+#s10 .who em{color:var(--l)}#s10 .who b{color:#fff}#s10 .who span{color:rgba(255,255,255,.75)}
 /* gamer */
 .vcard{width:960px;height:540px;border-radius:26px;overflow:hidden;box-shadow:0 50px 100px rgba(0,0,0,.45);background:#000}
 .scan{position:absolute;top:0;bottom:0;width:4px;background:var(--l);box-shadow:0 0 40px 12px rgba(188,214,82,.55)}
 .mark{position:absolute;bottom:26px;height:12px;border-radius:6px;background:var(--l)}
 .phone{width:420px;height:746px;border-radius:52px;background:#111;padding:12px;box-shadow:0 60px 120px rgba(0,0,0,.5)}
 .phone video{width:396px;height:722px;border-radius:42px;object-fit:cover}
-.note{font-size:24px;line-height:1.4;color:rgba(249,250,251,.7)}
+.note{font-size:24px;line-height:1.4;color:var(--g)}
 .note b{color:var(--w);font-weight:600}
-.pill{display:inline-block;padding:12px 22px;border-radius:999px;font-size:22px;font-weight:600;margin-right:10px}
+.pill{display:inline-block;box-shadow:0 0 0 1px var(--line);padding:12px 22px;border-radius:999px;font-size:22px;font-weight:600;margin-right:10px}
 /* product */
 .pc{width:500px;height:620px;border-radius:28px;overflow:hidden;background:#fff;box-shadow:0 50px 100px rgba(0,0,0,.45)}
 .pc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -56,20 +57,20 @@ img,video{display:block}
 .pcard .tiny img{width:100%;height:100%;object-fit:cover}
 /* studio diagram */
 .node{width:300px;height:96px;border-radius:24px;background:var(--card);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:600}
-.grain{position:absolute;inset:0;pointer-events:none;opacity:.045;background-image:radial-gradient(#fff 1px,transparent 1px);background-size:3px 3px}
+.grain{position:absolute;inset:0;pointer-events:none;opacity:.05;background-image:radial-gradient(#16160f 1px,transparent 1px);background-size:3px 3px}
 </style>
 </head>
 <body>
 <div class="full">
 
 <!-- S1  charcoal: every format -->
-<div class="full" id="s1" style="background:var(--c)">
+<div class="full" id="s1" style="background:var(--bg)">
   <div class="a ctr H" style="top:250px;font-size:150px">
     <span class="mw"><span id="a1">Reels.</span></span>
     <span class="mw"><span id="a2">Carousels.</span></span>
-    <span class="mw"><span id="a3" style="color:var(--l)">Product shots.</span></span>
+    <span class="mw"><span id="a3" style="color:var(--b)">Product shots.</span></span>
   </div>
-  <div class="a ctr H" style="top:420px;font-size:150px"><span class="mw"><span id="a4">Who makes <span style="color:var(--l)">all of it?</span></span></span></div>
+  <div class="a ctr H" style="top:420px;font-size:150px"><span class="mw"><span id="a4">Who makes <span style="color:var(--b)">all of it?</span></span></span></div>
 </div>
 
 <!-- S2  lime: the team you would need -->
@@ -83,7 +84,7 @@ img,video{display:block}
 </div>
 
 <!-- S3  blue: question -->
-<div class="panel" id="s3" style="background:var(--b)">
+<div class="panel" id="s3" style="background:var(--b);color:#fff">
   <div class="a ctr H" style="top:330px;font-size:150px">
     <span class="mw"><span id="c1">What if one upload</span></span>
     <span class="mw"><span id="c2">did <span style="color:var(--l)">all of it?</span></span></span>
@@ -91,10 +92,10 @@ img,video{display:block}
 </div>
 
 <!-- S4  charcoal: meet kairos -->
-<div class="panel" id="s4" style="background:var(--c)">
+<div class="panel" id="s4" style="background:var(--bg)">
   <img class="a" id="lg4" src="assets/kairos-logo-1-charcoal-transparent.png" style="left:230px;top:180px;height:720px">
   <div class="a H" style="left:900px;top:360px;font-size:150px"><span class="mw"><span id="d1">Meet Kairos.</span></span></div>
-  <div class="a" id="d2" style="left:906px;top:540px;font-size:42px;line-height:1.3;color:rgba(249,250,251,.75);width:900px">One AI content studio.<br>Every platform. Every format.</div>
+  <div class="a" id="d2" style="left:906px;top:540px;font-size:42px;line-height:1.3;color:var(--g);width:900px">One AI content studio.<br>Every platform. Every format.</div>
 </div>
 
 <!-- S5  lime question: long video -->
@@ -107,27 +108,27 @@ img,video{display:block}
 </div>
 
 <!-- S6  charcoal: the casual gamer -->
-<div class="panel" id="s6" style="background:var(--c)">
+<div class="panel" id="s6" style="background:var(--bg)">
   <div class="a who" id="g0" style="left:150px;top:96px">
     <div class="av" style="background:var(--b);display:flex;align-items:center;justify-content:center"><svg width="36" height="36" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="#bcd652"/></svg></div>
-    <div><em>Live pilot</em><b>The Casual Gamer</b><span>1.1M views · 657 videos on YouTube</span></div>
+    <div><em>Real run</em><b>Two 2-minute rules to beat procrastination</b><span>A 2:27 talking-head video on YouTube</span></div>
   </div>
-  <div class="a H" style="left:150px;top:236px;font-size:60px"><span class="mw"><span id="g1">Had the views. <span style="color:var(--l)">Needed subscribers.</span></span></span></div>
-  <div class="a vcard" id="gv" style="left:150px;top:350px"><video id="v1" src="assets/gamer-source.mp4" muted preload="auto" style="width:100%;height:100%;object-fit:cover"></video>
-    <div class="tg" style="left:18px;background:rgba(0,0,0,.6);color:#fff">Before · 2:48 gameplay video</div>
+  <div class="a H" style="left:150px;top:236px;font-size:60px"><span class="mw"><span id="g1">One long video. <span style="color:var(--b)">One ready reel.</span></span></span></div>
+  <div class="a vcard" id="gv" style="left:150px;top:350px"><video id="v1" src="assets/long-source.mp4" muted preload="auto" style="width:100%;height:100%;object-fit:cover"></video>
+    <div class="tg" style="left:18px;background:rgba(0,0,0,.6);color:#fff">Before · 2:27 video</div>
     <div class="scan" id="gs"></div>
     <div class="mark" id="m1" style="left:300px;width:150px"></div>
     <div class="mark" id="m2" style="left:640px;width:110px"></div>
   </div>
-  <div class="a note" id="g2" style="left:150px;top:920px;width:960px"><b>Before:</b> two reels took him a whole night.</div>
-  <div class="a phone" id="gp" style="left:1330px;top:170px"><video id="v2" src="assets/gamer-reel.mp4" muted preload="auto"></video>
+  <div class="a note" id="g2" style="left:150px;top:920px;width:960px"><b>Before:</b> the best moment is buried in a long video.</div>
+  <div class="a phone" id="gp" style="left:1330px;top:170px"><video id="v2" src="assets/long-reel.mp4" muted preload="auto"></video>
     <div class="tg" style="left:40px;top:34px;background:var(--l);color:var(--c)">After · made by Kairos</div></div>
-  <div class="a note" id="g3" style="left:1250px;top:944px;width:600px;text-align:center"><b>Horizontal clip in a card</b>, the format trending on Instagram.</div>
-  <div class="a H" id="g4" style="left:150px;top:920px;font-size:40px;color:var(--l)">Now reels bring him subscribers.</div>
+  <div class="a note" id="g3" style="left:1250px;top:944px;width:600px;text-align:center"><b>Cut, captioned and made 9:16</b>, ready to post.</div>
+  <div class="a H" id="g4" style="left:150px;top:920px;font-size:40px;color:var(--b)">A 49 s reel, picked and cut by Kairos.</div>
 </div>
 
 <!-- S7  blue question: product -->
-<div class="panel" id="s7" style="background:var(--b)">
+<div class="panel" id="s7" style="background:var(--b);color:#fff">
   <div class="a ctr" style="top:250px"><span class="lab" id="f0" style="background:rgba(255,255,255,.12);color:var(--l)">For sellers</span></div>
   <div class="a ctr H" style="top:360px;font-size:140px">
     <span class="mw"><span id="f1">What if a phone photo</span></span>
@@ -136,10 +137,10 @@ img,video{display:block}
 </div>
 
 <!-- S8  charcoal: product + footballmerchandise -->
-<div class="panel" id="s8" style="background:var(--c)">
-  <div class="a pc" id="p1" style="left:150px;top:230px"><img src="assets/shirt-front-before.webp"><img class="af" id="pa" src="assets/shirt-front-after.webp"><div class="ln" id="pn"><div class="knob"></div></div>
-    <div class="tg" style="left:18px;background:rgba(0,0,0,.6);color:#fff">Phone photo</div><div class="tg" id="pt" style="right:18px;background:var(--l);color:var(--c)">Kairos studio shot</div></div>
-  <div class="a H" style="left:150px;top:120px;font-size:60px"><span class="mw"><span id="h1">No studio. <span style="color:var(--l)">No designer.</span></span></span></div>
+<div class="panel" id="s8" style="background:var(--bg)">
+  <div class="a pc" id="p1" style="left:150px;top:230px"><img src="assets/lays-before.webp" style="object-fit:contain;padding:30px;background:#fff"><img class="af" id="pa" src="assets/lays-after.webp"><div class="ln" id="pn"><div class="knob"></div></div>
+    <div class="tg" style="left:18px;background:rgba(0,0,0,.6);color:#fff">Product photo</div><div class="tg" id="pt" style="right:18px;background:var(--l);color:var(--c)">Kairos studio shot</div></div>
+  <div class="a H" style="left:150px;top:120px;font-size:60px"><span class="mw"><span id="h1">No studio. <span style="color:var(--b)">No designer.</span></span></span></div>
   <div class="a who" id="h2" style="left:760px;top:236px">
     <img class="av" src="assets/fmpk-logo.jpg">
     <div><em>Live pilot</em><b>footballmerchandise.pk</b><span>Football kits store · lists every kit this way</span></div>
@@ -160,7 +161,7 @@ img,video{display:block}
 </div>
 
 <!-- S10 blue: carousels + humza + q3dp -->
-<div class="panel" id="s10" style="background:var(--b)">
+<div class="panel" id="s10" style="background:var(--b);color:#fff">
   <div class="a notes" id="nt" style="left:680px;top:200px"><div style="font-size:16px;font-weight:600;letter-spacing:.14em;color:#999;margin-bottom:12px">YOUR NOTES</div><pre id="ty" data-full="Plan your week in 10 min&#10;- deep work first&#10;- review on Friday"></pre></div>
   <div style="position:absolute;inset:0;perspective:2000px">
     <div class="a sl" id="d1x" style="left:825px;top:150px"><img src="assets/editorial.webp"></div>
@@ -180,16 +181,16 @@ img,video{display:block}
 </div>
 
 <!-- S11 charcoal: one studio -->
-<div class="panel" id="s11" style="background:var(--c)">
+<div class="panel" id="s11" style="background:var(--bg)">
   <div class="a ctr H" style="top:150px;font-size:120px"><span class="mw"><span id="k0">Three separate tools?</span></span></div>
-  <div class="a ctr H" style="top:150px;font-size:120px"><span class="mw"><span id="k5"><span style="color:var(--l)">One studio</span> that understands.</span></span></div>
+  <div class="a ctr H" style="top:150px;font-size:120px"><span class="mw"><span id="k5"><span style="color:var(--b)">One studio</span> that understands.</span></span></div>
   <div class="a node" id="n0" style="left:810px;top:420px;background:var(--l);color:var(--c);border:none">Your upload</div>
-  <svg class="a" id="nl" width="1920" height="1080" style="left:0;top:0"><g stroke="#bcd652" stroke-width="4" fill="none" stroke-linecap="round" id="paths">
+  <svg class="a" id="nl" width="1920" height="1080" style="left:0;top:0"><g stroke="#1f47c4" stroke-width="4" fill="none" stroke-linecap="round" id="paths">
     <path d="M960 516 C960 600 520 600 520 680" pathLength="1"/><path d="M960 516 L960 680" pathLength="1"/><path d="M960 516 C960 600 1400 600 1400 680" pathLength="1"/></g></svg>
   <div class="a node" id="n1" style="left:370px;top:690px">Reels</div>
   <div class="a node" id="n2" style="left:810px;top:690px">Carousels</div>
   <div class="a node" id="n3" style="left:1250px;top:690px">Product shots</div>
-  <div class="a ctr" id="n4" style="top:860px;font-size:30px;color:rgba(249,250,251,.7)">Understand once. Create for every platform.</div>
+  <div class="a ctr" id="n4" style="top:860px;font-size:30px;color:var(--g)">Understand once. Create for every platform.</div>
 </div>
 
 <!-- S12 lime: end -->
