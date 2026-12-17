@@ -78,14 +78,22 @@ const faststart = (path: string) => ffmpeg(["-i", path, "-c", "copy", "-movflags
 
 /** Renders each clip in clips.json into clips/<id>.mp4 (1080x1920) and clips/<id>.jpg with the render module.
  *  Never throws: a clip that fails to render has no file, so it falls back to the source video with #t=start,end. */
-function renderClips(dir: string, source: string): Promise<void> {
+function renderClips(dir: string, source: string, styles: string[]): Promise<void> {
   return new Promise((done) => {
-    const p = spawn(PYTHON, ["-m", "render", join(dir, "clips.json"), dir, "--source", join(dir, source)],
+    const p = spawn(PYTHON, ["-m", "render", join(dir, "clips.json"), dir, "--source", join(dir, source), ...styles],
       { cwd: REPO, windowsHide: true, env: { ...process.env, PYTHONIOENCODING: "utf-8" } });
     p.stderr.on("data", (d: Buffer) => console.error(`[render] ${d.toString().trim()}`));
     p.on("error", () => done());
     p.on("close", () => done());
   });
+}
+
+/** Render arguments for the hook and caption looks the user picked (already checked by validateCreate). */
+export function renderStyles(input: Record<string, unknown>): string[] {
+  const out: string[] = [];
+  if (typeof input.hook_style === "string") out.push("--hook-style", input.hook_style);
+  if (typeof input.caption_style === "string") out.push("--caption-style", input.caption_style);
+  return out;
 }
 
 /** Starts a real run. Returns the new job, or an error message for the user. */
@@ -146,7 +154,7 @@ export async function startLocalJob(kind: JobKind, form: FormData, input: Record
     next.on("error", (e) => { run.stderr += `
 ${e.message}`; run.exitCode = -1; });
     next.on("close", async (c) => {
-      if (c === 0) { run.stage = "cutting clips"; await renderClips(dir, source); }
+      if (c === 0) { run.stage = "cutting clips"; await renderClips(dir, source, renderStyles(input)); }
       run.exitCode = c ?? -1;
     });
   });

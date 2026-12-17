@@ -117,3 +117,31 @@ def test_stage_command_failure_becomes_stage_error(tmp_path, source, monkeypatch
     monkeypatch.setattr(stages_mod.subprocess, "run", lambda cmd, **kw: FakeProc(1, "boom\nbad input"))
     with pytest.raises(StageError, match="clip picking failed: boom"):
         clip_picking_stage(StageContext("j", source, job))
+
+
+def test_styles_reach_the_render_stage(tmp_path, source):
+    seen = {}
+
+    def spy(ctx):
+        seen["opts"] = ctx.render_options
+    client = make_client(tmp_path, [Stage("render", spy)])
+    r = client.post("/jobs", json={"source": str(source), "hook_style": "lime", "caption_style": "karaoke"})
+    assert r.status_code == 202
+    assert seen["opts"] == ("--hook-style", "lime", "--caption-style", "karaoke")
+
+
+def test_default_styles_and_unknown_style(tmp_path, source):
+    seen = {}
+    client = make_client(tmp_path, [Stage("render", lambda ctx: seen.update(opts=ctx.render_options))])
+    client.post("/jobs", json={"source": str(source)})
+    assert seen["opts"] == ("--hook-style", "dark", "--caption-style", "yellow")
+    assert client.post("/jobs", json={"source": str(source), "hook_style": "neon"}).status_code == 400
+
+
+def test_render_stage_passes_the_styles(tmp_path, source, monkeypatch):
+    seen = {}
+    (tmp_path / "job").mkdir()
+    (tmp_path / "job" / "clips.json").write_text("[]")
+    monkeypatch.setattr(stages_mod.subprocess, "run", lambda cmd, **kw: seen.update(cmd=cmd) or FakeProc())
+    render_stage(StageContext("j", source, tmp_path / "job", ("--hook-style", "bold")))
+    assert seen["cmd"][-2:] == ["--hook-style", "bold"]

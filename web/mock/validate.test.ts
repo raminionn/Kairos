@@ -14,7 +14,18 @@ describe("validateCreate", () => {
   });
 
   it("accepts an upper-case video extension and keeps the name", () => {
-    expect(validateCreate("video", form({ file: file("a.MP4") }))).toEqual({ ok: true, input: { name: "a.MP4" } });
+    expect(validateCreate("video", form({ file: file("a.MP4") })))
+      .toEqual({ ok: true, input: { name: "a.MP4", hook_style: "dark", caption_style: "yellow" } });
+  });
+
+  it("keeps the chosen hook and caption styles", () => {
+    expect(validateCreate("video", form({ file: file("a.mp4"), hook_style: "lime", caption_style: "karaoke" })))
+      .toEqual({ ok: true, input: { name: "a.mp4", hook_style: "lime", caption_style: "karaoke" } });
+  });
+
+  it("rejects an unknown style", () => {
+    expect(validateCreate("video", form({ file: file("a.mp4"), hook_style: "neon" }))).toEqual({ ok: false, error: "Pick a hook style." });
+    expect(validateCreate("video", form({ file: file("a.mp4"), caption_style: "neon" }))).toEqual({ ok: false, error: "Pick a caption style." });
   });
 
   it("rejects a missing video file", () => {

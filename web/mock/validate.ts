@@ -1,4 +1,5 @@
 import type { Category, JobKind } from "@/lib/api-types";
+import { CAPTION_STYLES, DEFAULT_CAPTION_STYLE, DEFAULT_HOOK_STYLE, HOOK_STYLES } from "@/lib/video-styles";
 
 const VIDEO_EXT = ["mp4", "mov", "mkv", "webm"];
 const IMAGE_EXT = ["jpg", "jpeg", "png", "webp"];
@@ -47,7 +48,11 @@ export function validateCreate(kind: JobKind, form: FormData): Result {
   if (kind === "video") {
     const name = fileName(form.get("file"));
     if (!name || !VIDEO_EXT.includes(ext(name))) return { ok: false, error: "Video must be mp4, mov, mkv or webm." };
-    return { ok: true, input: { name } };
+    const hook_style = text(form, "hook_style") || DEFAULT_HOOK_STYLE;
+    const caption_style = text(form, "caption_style") || DEFAULT_CAPTION_STYLE;
+    if (!HOOK_STYLES.some((s) => s.value === hook_style)) return { ok: false, error: "Pick a hook style." };
+    if (!CAPTION_STYLES.some((s) => s.value === caption_style)) return { ok: false, error: "Pick a caption style." };
+    return { ok: true, input: { name, hook_style, caption_style } };
   }
 
   if (kind === "product") {

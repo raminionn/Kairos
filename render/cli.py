@@ -27,7 +27,7 @@ def build_parser() -> argparse.ArgumentParser:
                         "(default: understanding.json next to clips.json, if it exists)")
     p.add_argument("--no-captions", action="store_true", help="do not burn in captions")
     p.add_argument("--no-hook", action="store_true",
-                   help="do not show the clip's hook_text at the start of the reel")
+                   help="do not show the clip's hook_text at the top of the reel")
     p.add_argument("--caption-style", choices=list(CAPTION_STYLES), default=DEFAULT_CAPTION_STYLE,
                    help="caption look (default: %(default)s)")
     p.add_argument("--hook-style", choices=list(HOOK_STYLES), default=DEFAULT_HOOK_STYLE,
