@@ -42,7 +42,9 @@ export async function startApiVideoJob(form: FormData, input: Record<string, unk
   await writeFile(join(uploadDir, source), Buffer.from(await file.arrayBuffer()));
 
   const started = await api<ApiSnapshot>("/jobs", {
-    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ source: join(uploadDir, source) }),
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ source: join(uploadDir, source),
+      ...(typeof input.hook_style === "string" && { hook_style: input.hook_style }),
+      ...(typeof input.caption_style === "string" && { caption_style: input.caption_style }) }),
   });
   if (!started.ok) return { problem: started.detail, code: started.status || 502 };
   const job = createJob("video", { ...input, local: true, api: true });

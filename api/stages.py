@@ -25,6 +25,7 @@ class StageContext:
     job_id: str
     source: Path
     job_dir: Path
+    render_options: tuple[str, ...] = ()  # extra render arguments, e.g. ("--hook-style", "lime")
 
 
 # A stage returns a list of warnings (or None) and raises StageError on failure.
@@ -75,7 +76,7 @@ def render_stage(ctx: StageContext) -> list[str] | None:
 
     proc = subprocess.run(
         [sys.executable, "-m", "render", str(clips_json), str(ctx.job_dir / "out"),
-         "--source", str(ctx.source)],
+         "--source", str(ctx.source), *ctx.render_options],
         capture_output=True, text=True, cwd=REPO_ROOT,
     )
     # render exit codes: 0 all ok, 1 some clips failed, 2 bad input / no ffmpeg

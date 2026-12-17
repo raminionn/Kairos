@@ -8,9 +8,10 @@ from api.jobs import DONE, FAILED, RUNNING, JobStore
 from api.stages import Stage, StageContext, StageError
 
 
-def run_job(store: JobStore, job_id: str, source: Path, job_dir: Path, stages: list[Stage]) -> None:
+def run_job(store: JobStore, job_id: str, source: Path, job_dir: Path, stages: list[Stage],
+            render_options: tuple[str, ...] = ()) -> None:
     job_dir.mkdir(parents=True, exist_ok=True)
-    ctx = StageContext(job_id=job_id, source=source, job_dir=job_dir)
+    ctx = StageContext(job_id=job_id, source=source, job_dir=job_dir, render_options=render_options)
     store.set_job(job_id, "running")
 
     for i, stage in enumerate(stages):
@@ -37,8 +38,9 @@ def _fail(store: JobStore, job_id: str, index: int, message: str) -> None:
 
 
 def start_job(store: JobStore, job_id: str, source: Path, job_dir: Path,
-              stages: list[Stage], background: bool = True) -> None:
-    args = (store, job_id, source, job_dir, stages)
+              stages: list[Stage], background: bool = True,
+              render_options: tuple[str, ...] = ()) -> None:
+    args = (store, job_id, source, job_dir, stages, render_options)
     if background:
         threading.Thread(target=run_job, args=args, daemon=True).start()
     else:

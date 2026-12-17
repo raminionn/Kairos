@@ -12,14 +12,14 @@ export const SHOWCASE: ShowcasePair[] = [
   {
     module: "Product Photos",
     title: "Shirt on a hanger to catalogue shot",
-    note: "A phone photo on a wall hanger. Kairos keeps the fabric, stripes and pocket exactly as they are and gives it a clean studio look.",
+    note: "A phone photo on a wall hanger. Kairos keeps the fabric, stripes and pocket and gives it a clean studio look.",
     before: "/showcase/shirt-front-before.webp",
     after: "/showcase/shirt-front-after.webp",
   },
   {
     module: "Product Photos",
     title: "Serum bottle to summer ad",
-    note: "A plain cut-out of the bottle becomes a fresh scene with leaf shadows and water drops. The label stays readable and untouched.",
+    note: "A plain cut-out of the bottle becomes a fresh scene with leaf shadows and water drops. The label stays readable.",
     before: "/showcase/serum-before.webp",
     after: "/showcase/serum-after-1.webp",
   },

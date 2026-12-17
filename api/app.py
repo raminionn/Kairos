@@ -1,6 +1,6 @@
 """HTTP API.
 
-POST /jobs                     start a job for a local video path
+POST /jobs                     start a job for a local video path (optional hook_style, caption_style)
 GET  /jobs/{id}                status, per-stage status, real progress
 GET  /jobs/{id}/results        clip list (only when the job is done)
 GET  /jobs/{id}/clips/{name}   download one clip mp4 or thumbnail jpg
@@ -17,12 +17,15 @@ from pydantic import BaseModel
 from api.jobs import JobStore
 from api.runner import start_job
 from api.stages import REPO_ROOT, Stage, default_stages
+from render.captions import CAPTION_STYLES, DEFAULT_CAPTION_STYLE, DEFAULT_HOOK_STYLE, HOOK_STYLES
 
 SAFE_NAME = re.compile(r"^[\w\-]+\.(mp4|jpg)$")
 
 
 class CreateJob(BaseModel):
     source: str
+    hook_style: str = DEFAULT_HOOK_STYLE
+    caption_style: str = DEFAULT_CAPTION_STYLE
 
 
 def create_app(store: JobStore | None = None, stages: list[Stage] | None = None,
@@ -43,8 +46,14 @@ def create_app(store: JobStore | None = None, stages: list[Stage] | None = None,
         source = Path(body.source)
         if not source.is_file():
             raise HTTPException(400, f"source video not found: {body.source}")
+        if body.hook_style not in HOOK_STYLES:
+            raise HTTPException(400, f"unknown hook_style {body.hook_style!r}; pick one of {', '.join(HOOK_STYLES)}")
+        if body.caption_style not in CAPTION_STYLES:
+            raise HTTPException(400, f"unknown caption_style {body.caption_style!r}; "
+                                     f"pick one of {', '.join(CAPTION_STYLES)}")
         job_id = store.create(str(source), [s.name for s in stages])
-        start_job(store, job_id, source, jobs_dir / job_id, stages, background)
+        options = ("--hook-style", body.hook_style, "--caption-style", body.caption_style)
+        start_job(store, job_id, source, jobs_dir / job_id, stages, background, options)
         return store.snapshot(job_id)
 
     @app.get("/jobs/{job_id}")

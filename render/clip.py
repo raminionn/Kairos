@@ -61,7 +61,7 @@ def render_clip(source: Path, clip: Clip, out_path: Path, words: list[Word] | No
     - A video that is not 9:16 is shown whole as a rounded card on the background image.
     - A video that is (about) 9:16, or background=None, is cropped to fill the frame.
     - `words` (source-video timings) adds burned-in yellow captions.
-    - `hook` shows the clip's hook_text at the top for the first few seconds.
+    - `hook` shows the clip's hook_text at the top of the reel.
     Returns True when captions were added."""
     out_path.parent.mkdir(parents=True, exist_ok=True)
     source = Path(source).resolve()

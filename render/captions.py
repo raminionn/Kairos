@@ -1,7 +1,7 @@
 """Captions: group transcript words into short lines and write an ASS subtitle file.
 
 Captions sit at the bottom centre and the hook (the clip's hook_text) at the
-top for the first few seconds. Each has a few named looks, picked with
+top of the reel. Each has a few named looks, picked with
 caption_style / hook_style. To change a look, edit CAPTION_STYLES or
 HOOK_STYLES below.
 """
@@ -50,7 +50,7 @@ MARGIN_BOTTOM = 380       # keeps captions above the phone app's buttons
 MARGIN_SIDES = 80
 HOOK_MARGIN_TOP = 260     # clear of the phone app's top bar
 HOOK_MARGIN_SIDES = 110
-HOOK_SECONDS = 3.0
+HOOK_SECONDS: float | None = None  # None: the hook stays for the whole clip
 HOOK_FADE_MS = 200
 
 # --- grouping ---
@@ -139,11 +139,15 @@ def _caption_events(p: Phrase, start: float, end: float, look: Look) -> list[tup
     return events
 
 
+def _hook_end(duration: float) -> float:
+    return duration if HOOK_SECONDS is None else min(HOOK_SECONDS, duration)
+
+
 def build_ass(phrases: list[Phrase], clip_start: float, clip_end: float,
               hook: str | None = None, caption_style: str = DEFAULT_CAPTION_STYLE,
               hook_style: str = DEFAULT_HOOK_STYLE) -> str | None:
     """ASS file text for one clip, times shifted so the clip starts at 0.
-    `hook` is shown at the top for the first HOOK_SECONDS.
+    `hook` is shown at the top, for the whole clip or the first HOOK_SECONDS.
     Returns None when there is no hook and no caption falls inside the clip."""
     if caption_style not in CAPTION_STYLES:
         raise ValueError(f"unknown caption style {caption_style!r}; pick one of {', '.join(CAPTION_STYLES)}")
@@ -156,7 +160,7 @@ def build_ass(phrases: list[Phrase], clip_start: float, clip_end: float,
     if hook_text:
         hook_text = hook_text.upper() if hk.upper else hook_text
         events.append(
-            f"Dialogue: 1,{_ts(0)},{_ts(min(HOOK_SECONDS, clip_end - clip_start))},Hook,,0,0,0,,"
+            f"Dialogue: 1,{_ts(0)},{_ts(_hook_end(clip_end - clip_start))},Hook,,0,0,0,,"
             f"{{\\fad({HOOK_FADE_MS},{HOOK_FADE_MS})}}{hook_text}"
         )
     for i, p in enumerate(phrases):

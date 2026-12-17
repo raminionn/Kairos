@@ -136,15 +136,18 @@ def test_cli_no_captions_flag_and_bad_explicit_file(tmp_path):
     assert main([*base, "--understanding", str(tmp_path / "nope.json")]) == 2
 
 
-def test_hook_is_a_dark_box_at_the_top_for_three_seconds():
+def test_hook_is_a_dark_box_at_the_top_for_the_whole_clip():
     ass = build_ass([], 10, 40, hook="Nobody tells you {this}")
     assert ass is not None
     assert "Style: Hook," in ass and "&H00232323" in ass          # dark box
-    assert "Dialogue: 1,0:00:00.00,0:00:03.00,Hook" in ass
+    assert "Dialogue: 1,0:00:00.00,0:00:30.00,Hook" in ass
     assert "Nobody tells you this" in ass                           # braces stripped
 
 
-def test_hook_is_cut_to_a_short_clip():
+def test_hook_can_be_limited_to_the_first_seconds(monkeypatch):
+    import render.captions as c
+    monkeypatch.setattr(c, "HOOK_SECONDS", 3.0)
+    assert "0:00:00.00,0:00:03.00,Hook" in build_ass([], 10, 40, hook="Wait")
     assert "0:00:00.00,0:00:02.00,Hook" in build_ass([], 5, 7, hook="Wait")
 
 
@@ -153,7 +156,7 @@ def test_no_hook_and_no_captions_gives_none():
 
 
 @pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="ffmpeg not installed")
-def test_hook_is_burned_in_at_the_start_only(tmp_path):
+def test_hook_is_burned_in_for_the_whole_clip(tmp_path):
     src = tmp_path / "in.mp4"
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i",
                     "color=c=0x202020:size=1280x720:rate=25:duration=6",
@@ -171,7 +174,7 @@ def test_hook_is_burned_in_at_the_start_only(tmp_path):
         return sum(1 for b in raw if b > 230)
 
     assert white_top(1.5) > 1500  # white hook text
-    assert white_top(4.0) == 0
+    assert white_top(4.5) > 1500
 
 
 def test_every_style_builds():
