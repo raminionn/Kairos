@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Kairos demo: product shots</title>
+<link rel="stylesheet" href="style.css">
+<style>.ph{width:500px;height:620px;border-radius:20px;overflow:hidden;background:#fff;box-shadow:0 30px 70px rgba(0,0,0,.4)}
+.ph img{width:100%;height:100%;object-fit:contain}
+.out{width:440px;height:550px;border-radius:20px;overflow:hidden;box-shadow:0 30px 70px rgba(0,0,0,.4)}
+.out img{width:100%;height:100%;object-fit:cover}
+.t{font-size:26px;font-weight:600;margin-top:16px}
+.prompt{font-size:28px;line-height:1.5;color:var(--mute)}
+.prompt b{color:var(--w);font-weight:600}
+.prompt mark{background:none;color:var(--l);font-weight:600}</style></head>
+<body data-dur="74">
+<img class="brand" src="assets/kairos-mark-lime.png" data-in="0">
+
+<!-- 0-6 intro -->
+<div data-in="0.2" data-out="5.4">
+  <div class="a" style="left:140px;top:360px;font-size:26px;font-weight:600;letter-spacing:.14em;color:var(--l)">KAIROS DEMO · PRODUCT SHOTS</div>
+  <div class="a" style="left:140px;top:410px;font-size:96px;font-weight:700;letter-spacing:-.04em;width:1600px;line-height:1.05">One phone photo in.<br>Studio shots out.</div>
+  <div class="a" style="left:140px;top:650px;font-size:32px;color:var(--mute)">A real run on a shirt photo. Every image on screen is a real file the pipeline saved.</div>
+</div>
+
+<!-- 6-15 upload -->
+<div data-in="6" data-out="14.4">
+  <div class="step">Step 1 of 6 · Upload</div>
+  <div class="title">The seller uploads one phone photo.</div>
+  <div class="cap">Taken on a wall, with shadows and wrinkles.</div>
+  <div class="a ph" style="left:140px;top:320px"><img src="assets/photo0_1_source.jpg"></div>
+  <div class="a facts" style="left:760px;top:330px;width:760px">
+    <div data-in="7.2"><span>Category</span><b>Fashion</b></div>
+    <div data-in="7.8"><span>Photos</span><b>1 (front only)</b></div>
+    <div data-in="8.4"><span>Shots to make</span><b>Flat lay, fold, close-up</b></div>
+  </div>
+</div>
+
+<!-- 15-26 mask -->
+<div data-in="15" data-out="25.4">
+  <div class="step">Step 2 of 6 · Find the product</div>
+  <div class="title">A segmentation model outlines the shirt.</div>
+  <div class="cap">BiRefNet marks every shirt pixel. Then small holes and specks are cleaned up.</div>
+  <div class="a ph" style="left:140px;top:320px"><img src="assets/photo0_2_mask_raw.jpg"></div>
+  <div class="a t" data-in="16" style="left:140px;top:950px">Raw outline</div>
+  <div class="a ph" data-in="19" style="left:740px;top:320px"><img src="assets/photo0_3_mask_clean.jpg"></div>
+  <div class="a t" data-in="19.4" style="left:740px;top:950px">Cleaned outline</div>
+</div>
+
+<!-- 26-34 cutout -->
+<div data-in="26" data-out="33.4">
+  <div class="step">Step 3 of 6 · Cut out</div>
+  <div class="title">Only the shirt is kept.</div>
+  <div class="cap">Everything else turns white.</div>
+  <div class="a ph" style="left:140px;top:320px"><img src="assets/photo0_4_cutout.jpg"></div>
+  <div class="a" data-in="28" style="left:760px;top:360px;width:900px;font-size:32px;line-height:1.45">Why only the cutout?<br><span style="color:var(--mute)">When we sent the full photo, the image model copied the hanger, the floor and other clutter. With the cutout alone, it only sees the shirt.</span></div>
+</div>
+
+<!-- 34-42 OCR -->
+<div data-in="34" data-out="41.4">
+  <div class="step">Step 4 of 6 · Read the print</div>
+  <div class="title">OCR looks for printed words on the shirt.</div>
+  <div class="cap">Found words go into the prompt, so the print stays exact.</div>
+  <div class="a ph" style="left:140px;top:320px"><img src="assets/photo0_5_text.jpg"></div>
+  <div class="a card" data-in="35.5" style="left:760px;top:340px;width:760px;padding:40px">
+    <div class="lbl">Words found</div>
+    <div style="font-size:60px;font-weight:700;margin:10px 0 20px;color:var(--l)">None</div>
+    <div style="font-size:28px;line-height:1.45;color:var(--mute)">This shirt has no printed text, so the prompt says: do not add any text that is not on the garment.</div>
+  </div>
+</div>
+
+<!-- 42-52 prompt -->
+<div data-in="42" data-out="51.4">
+  <div class="step">Step 5 of 6 · Prompt</div>
+  <div class="title">Each shot gets a short brief, plus the cutout.</div>
+  <div class="cap">Same rules every time. This one is for the flat lay.</div>
+  <div class="a card prompt" data-in="43" style="left:140px;top:320px;width:1640px;padding:44px 52px">
+    <b>Professional e-commerce flat lay photo</b> of the garment, front side up, neatly pressed, on a plain light grey studio background, shot from directly above.<br><br>
+    <mark data-in="45.5">Keep it exactly the same: same colours, pattern, stripes, print, logo, buttons and stitching.</mark><br><br>
+    <span data-in="47.5">Show only this one garment: no hanger, no tags, no mannequin, no person. Do not add any text that is not printed on the garment.</span>
+  </div>
+</div>
+
+<!-- 52-64 generate -->
+<div data-in="52" data-out="63.4">
+  <div class="step">Step 6 of 6 · Generate</div>
+  <div class="title">The image model makes three shots.</div>
+  <div class="cap">There was no back photo, so a folded shot replaces the back view.</div>
+  <div class="a" data-in="53.5" style="left:140px;top:320px"><div class="out"><img src="assets/shirt-v1.jpg"></div><div class="t">Flat lay</div></div>
+  <div class="a" data-in="56" style="left:740px;top:320px"><div class="out"><img src="assets/shirt-v2.jpg"></div><div class="t">Retail fold</div></div>
+  <div class="a" data-in="58.5" style="left:1340px;top:320px"><div class="out"><img src="assets/shirt-v3.jpg"></div><div class="t">Close-up</div></div>
+</div>
+
+<!-- 64-74 result -->
+<div data-in="64">
+  <div class="step">Result</div>
+  <div class="title">From one phone photo to three studio shots.</div>
+  <div class="cap">This run took 1 min 38 s on a CPU. All 3 shots worked on the first attempt.</div>
+  <div class="a" data-in="64.6" style="left:140px;top:340px"><div class="out" style="width:380px;height:472px;background:#fff"><img src="assets/photo0_1_source.jpg" style="object-fit:contain"></div><div class="t">Before</div></div>
+  <div class="a" data-in="65.2" style="left:600px;top:420px;font-size:60px;color:var(--l)">→</div>
+  <div class="a" data-in="65.8" style="left:700px;top:340px;display:flex;gap:24px">
+    <div><div class="out" style="width:340px;height:472px"><img src="assets/shirt-v1.jpg"></div><div class="t">After</div></div>
+    <div><div class="out" style="width:340px;height:472px"><img src="assets/shirt-v2.jpg"></div></div>
+    <div><div class="out" style="width:340px;height:472px"><img src="assets/shirt-v3.jpg"></div></div>
+  </div>
+</div>
+
+<div id="progress"></div>
+<script src="engine.js"></script>
+</body></html>

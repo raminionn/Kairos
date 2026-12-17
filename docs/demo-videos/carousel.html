@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Kairos demo: LinkedIn carousel</title>
+<link rel="stylesheet" href="style.css">
+<style>.sl{border-radius:14px;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.35);background:#fff}
+.sl img{width:100%;height:100%;object-fit:cover}
+.f{font-size:26px;line-height:1.35;padding:14px 0;border-bottom:1px solid var(--line);display:flex;gap:28px}
+.f span{width:170px;flex:none;color:var(--mute)}
+.chk{font-size:30px;line-height:1.3;padding:18px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between}
+.chk b{color:var(--l)}</style></head>
+<body data-dur="68">
+<img class="brand" src="assets/kairos-mark-lime.png" data-in="0">
+
+<!-- 0-6 intro -->
+<div data-in="0.2" data-out="5.4">
+  <div class="a" style="left:140px;top:360px;font-size:26px;font-weight:600;letter-spacing:.14em;color:var(--l)">KAIROS DEMO · LINKEDIN CAROUSEL</div>
+  <div class="a" style="left:140px;top:410px;font-size:96px;font-weight:700;letter-spacing:-.04em;width:1600px;line-height:1.05">A short brief in.<br>A finished carousel out.</div>
+  <div class="a" style="left:140px;top:650px;font-size:32px;color:var(--mute)">A real run with an example coffee brand. The slides on screen are the real exported files.</div>
+</div>
+
+<!-- 6-16 form -->
+<div data-in="6" data-out="15.4">
+  <div class="step">Step 1 of 5 · Choose a template</div>
+  <div class="title">Pick a design in the Kairos app.</div>
+  <div class="cap">4 templates: Editorial, Midnight, Notebook and Bold.</div>
+  <div class="a media" style="left:140px;top:320px;width:1056px;height:660px"><img src="assets/carousel-form.webp" style="width:100%;height:100%;object-fit:cover"></div>
+  <div class="a" data-in="8" style="left:1260px;top:340px;width:520px;font-size:30px;line-height:1.45;color:var(--mute)">Then fill in the content and the brand: name, colour and logo.</div>
+</div>
+
+<!-- 16-28 brief -->
+<div data-in="16" data-out="27.4">
+  <div class="step">Step 2 of 5 · Content</div>
+  <div class="title">The user types a few short fields.</div>
+  <div class="cap">This is the full brief for this run.</div>
+  <div class="a" style="left:140px;top:310px;width:1640px">
+    <div class="f" data-in="17"><span>Brand</span><b>Northfield Coffee · green #1f6f4a · logo</b></div>
+    <div class="f" data-in="17.8"><span>Topic</span><b>Cold brew, made fresh</b></div>
+    <div class="f" data-in="18.6"><span>Problem</span><b>Bottled cold brew often sits for weeks before you drink it.</b></div>
+    <div class="f" data-in="19.4"><span>3 points</span><b>Brewed in small batches · Smooth and low acid · Ships cold</b></div>
+    <div class="f" data-in="20.2"><span>3 steps</span><b>Choose your bottle size · We brew and ship · Pour over ice</b></div>
+    <div class="f" data-in="21"><span>Offer</span><b>Your first box ships free.</b></div>
+    <div class="f" data-in="21.8"><span>Button</span><b>Order your first box</b></div>
+  </div>
+</div>
+
+<!-- 28-39 build -->
+<div data-in="28" data-out="38.4">
+  <div class="step">Step 3 of 5 · Build</div>
+  <div class="title">Each field becomes a slide.</div>
+  <div class="cap">Nothing is invented: every word on the slides is something the user typed.</div>
+  <div id="map" class="a" style="left:140px;top:350px;display:flex;gap:22px"></div>
+</div>
+
+<!-- 39-47 guard -->
+<div data-in="39" data-out="46.4">
+  <div class="step">Step 4 of 5 · Check</div>
+  <div class="title">A layout guard measures every slide.</div>
+  <div class="cap">It opens the slides in a real browser and checks each one.</div>
+  <div class="a" style="left:140px;top:330px;width:1100px">
+    <div class="chk" data-in="40"><span>Text cut off or overflowing</span><b>OK</b></div>
+    <div class="chk" data-in="40.6"><span>Text outside the safe margins</span><b>OK</b></div>
+    <div class="chk" data-in="41.2"><span>Text hitting the header or footer</span><b>OK</b></div>
+    <div class="chk" data-in="41.8"><span>Text colour contrast</span><b>OK</b></div>
+  </div>
+  <div class="a card" data-in="43" style="left:1320px;top:330px;width:460px;padding:40px">
+    <div class="lbl">Layout guard</div>
+    <div style="font-size:60px;font-weight:700;margin-top:10px;color:var(--l)">Passed</div>
+    <div style="font-size:28px;color:var(--mute);margin-top:10px">8 of 8 slides</div>
+  </div>
+</div>
+
+<!-- 47-61 slides one by one -->
+<div data-in="47" data-out="60.4">
+  <div class="step">Step 5 of 5 · Export</div>
+  <div class="title">The finished slides.</div>
+  <div id="big"></div>
+</div>
+
+<!-- 61-68 result -->
+<div data-in="61">
+  <div class="step">Result</div>
+  <div class="title">8 slides, ready to post.</div>
+  <div class="cap">This run took 3 s on a CPU. Saved as one PDF for LinkedIn, plus a PNG and JPG of every slide.</div>
+  <div id="grid" class="a" style="left:140px;top:340px;display:flex;gap:16px"></div>
+</div>
+
+<div id="progress"></div>
+<script>
+const names=['Topic → cover','Problem','Point 1','Point 2','Point 3','Steps','Offer','Button'];
+names.forEach((n,i)=>{const d=document.createElement('div');d.dataset.in=29+i*.5;
+  d.innerHTML=`<div class="sl" style="width:184px;height:230px"><img src="assets/slide-0${i+1}.jpg"></div><div style="font-size:20px;margin-top:12px;color:var(--mute)">${n}</div>`;
+  document.getElementById('map').appendChild(d)});
+for(let i=0;i<8;i++){const s=47.4+i*1.6,d=document.createElement('div');d.dataset.in=s;if(i<7)d.dataset.out=s+1.6;d.dataset.still='';
+  d.innerHTML=`<div class="a sl" style="left:140px;top:260px;width:600px;height:750px"><img src="assets/slide-0${i+1}.jpg"></div><div class="a" style="left:820px;top:280px;font-size:40px;font-weight:700">Slide ${i+1} of 8</div><div class="a" style="left:820px;top:340px;font-size:30px;color:var(--mute)">${names[i].replace('Topic → cover','Cover')}</div>`;
+  document.getElementById('big').appendChild(d)}
+for(let i=0;i<8;i++){const d=document.createElement('div');d.dataset.in=61.4+i*.2;
+  d.innerHTML=`<div class="sl" style="width:190px;height:238px"><img src="assets/slide-0${i+1}.jpg"></div>`;document.getElementById('grid').appendChild(d)}
+</script>
+<script src="engine.js"></script>
+</body></html>
