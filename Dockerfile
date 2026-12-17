@@ -49,7 +49,6 @@ ENV PATH=/app/.venv/bin:$PATH \
     NODE_ENV=production \
     PORT=3000 \
     HOSTNAME=0.0.0.0
-VOLUME /app/data
 EXPOSE 3000
 # The runner finds the repo as the parent of the working directory.
 WORKDIR /app/web
