@@ -15,7 +15,7 @@ One app that turns a long video into ranked short clips, a phone photo into prod
 
 [What it makes](#what-it-makes) | [How it works](#how-it-works) | [Status](#status) | [Quick start](#quick-start) | [Modules](#run-one-module) | [Contracts](#contracts) | [Team](#team)
 
-<img src="docs/images/landing.webp" alt="Kairos home page with the buttons Upload a Video and Try Product Photos" width="820">
+<img src="docs/images/landing.webp" alt="Kairos home page: Your AI Content Studio, with the buttons Upload a video and See real results" width="820">
 
 </div>
 
@@ -31,15 +31,35 @@ Kairos makes the posts. You check them, download them and publish them yourself.
 
 | You give | You get |
 |---|---|
-| A long video (MP4, MOV, MKV or WebM) | Up to 10 ranked clips, each with a title, a hook, a caption, scores and reasons |
-| One product photo or app screenshot | Three styled images: food, beauty, clothing, mobile app or web app |
+| A long video (MP4, MOV, MKV or WebM) | Up to 10 ranked vertical clips (1080 x 1920) with captions and a hook, each with a title, a caption, scores and reasons |
+| One product photo or app screenshot | Two or three styled images: food, beauty, clothing, mobile app or web app |
 | A topic with key points, or rough notes | A carousel as one PDF and one PNG per slide (1080 x 1350) |
+
+### Video clips
+
+You pick a hook style and a caption style before you start. Every clip gets the hook at the top and the spoken words at the bottom.
+
+<img src="docs/images/reel-styles.webp" alt="Three reels of a football shirt: dark hook with yellow captions, lime hook with boxed captions, bold hook with karaoke captions" width="820">
+
+<details>
+<summary>The video form and the ranked clips in the app</summary>
+<br>
+<img src="docs/images/app-video-form.webp" alt="New video project form with the hook style and caption style pickers" width="820">
+<br><br>
+<img src="docs/images/app-clips.webp" alt="Ranked clips of a finished video project, each with a title, a length and a score" width="820">
+</details>
 
 ### Product shot styles
 
 | Beauty | Clothing | Food | Mobile app | Web app |
 |:---:|:---:|:---:|:---:|:---:|
 | <img src="web/public/product-templates/beauty.webp" alt="Beauty style: a serum bottle on a teal set" width="150"> | <img src="web/public/product-templates/fashion.webp" alt="Clothing style: a striped shirt on a plain background" width="150"> | <img src="web/public/product-templates/food.webp" alt="Food style: a candy pack on a purple set" width="150"> | <img src="web/public/product-templates/mobile.webp" alt="Mobile app style: three phones on a dark stand" width="150"> | <img src="web/public/product-templates/web.webp" alt="Web app style: a laptop on a stone ledge" width="150"> |
+
+<details>
+<summary>The product form in the app</summary>
+<br>
+<img src="docs/images/app-product-form.webp" alt="New product shoot form with the five templates" width="820">
+</details>
 
 ### Example: a football shirt, front and back
 
@@ -70,9 +90,9 @@ flowchart LR
     V[Long video] --> U[Understanding]
     U -->|understanding.json| D[Decision]
     D -->|clips.json| R[Render]
-    R --> C[Short clips]
+    R --> C[Vertical clips with captions and hook]
     P[Product photo] --> PR[Product]
-    PR --> I[Three images]
+    PR --> I[Two or three images]
     N[Topic or notes] --> CA[Carousel]
     CA --> S[PDF and PNG slides]
 ```
@@ -91,13 +111,15 @@ It labels the genre and finds the shot boundaries (FFmpeg scene detection).
 
 **Decision** reads the transcript in windows, proposes clips and moves each start and end to a sentence edge. It scores every clip on hook, self-containment, emotional peak, pacing, retention risk and genre fit. It removes duplicates, then compares the best clips in pairs, in both orders, to set the final rank.
 
+**Render** cuts each clip to 1080 x 1920. A vertical video fills the frame, and a wide video sits whole as a rounded card on a background. It burns in the captions from the word times and the hook text in the chosen styles, and saves a thumbnail. A clip that fails does not stop the others.
+
 **Product** sends the photo to an image model as a reference, with an instruction to keep the product unchanged. For clothing it also reads the printed text with OCR.
 
 **Carousel** measures every slide before export. If text does not fit, it makes the text smaller in steps. If a problem remains, it exports nothing.
 
 ## Status
 
-Updated 14 December 2026.
+Updated 17 December 2026.
 
 | Part | Status |
 |---|---|
@@ -107,8 +129,9 @@ Updated 14 December 2026.
 | Carousels | Done. Carousel from a processed video is planned |
 | Web app with local runner | Done. Jobs are lost when the server restarts |
 | Vision route, genre label and shot boundaries | Done. Uses gemini-2.5-flash-lite through OpenRouter, with a cache |
-| Render: vertical crop, captions, thumbnails | Planned. The web app cuts plain clips for now |
-| API, shared job queue and database | Planned |
+| Render: vertical frame, captions, hook, thumbnails | Done. Three hook and three caption styles, picked in the app. Tracking of the speaker is planned |
+| API for video jobs (FastAPI) | Done. Jobs are kept in memory |
+| Shared job queue and database | Planned |
 
 ## Quick start
 
@@ -167,7 +190,13 @@ python -m understanding.run data/videos/my_video.mp4
 # understanding.json to ranked clips
 python -m decision data/work/my_video/understanding.json clips.json
 
-# product photo to three images
+# clips.json to vertical clips with captions and hook, in out/clips/
+python -m render clips.json out --source data/videos/my_video.mp4 --hook-style lime --caption-style karaoke
+
+# API for video jobs, on http://localhost:8000
+uvicorn api.app:app
+
+# product photo to two or three images
 python -m product request.json result.json
 
 # brief to carousel
@@ -223,8 +252,8 @@ understanding/  ingest, speech to text, router, vision route, genre, shots
 decision/       clip selection, scoring, ranking
 product/        product shots and their templates
 carousel/       carousel themes, layout checks, export
-render/         vertical crop, captions (planned)
-api/            job queue and database (planned)
+render/         vertical frame, captions, hook, thumbnails
+api/            FastAPI backend for video jobs (queue and database planned)
 web/            web app, sample data and local runner
 eval/           evaluation scripts
 fixtures/       fake example files for each contract
