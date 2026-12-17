@@ -167,14 +167,14 @@ export function Hero() {
         </div>
         <ul className="hero-trust">
           <li><Sparkles size={15} /> Clips ranked with reasons</li>
-          <li><ShieldCheck size={15} /> Your product never altered</li>
+          <li><ShieldCheck size={15} /> Built from your real photo</li>
           <li><Layers size={15} /> Three tools, one upload</li>
         </ul>
       </div>
       <div className="hero-stage">
         <div className="hero-app"><AppPreview /></div>
         <div className="float f1" aria-hidden="true"><b>#1</b> 0.81 clip score</div>
-        <div className="float f2" aria-hidden="true"><Check size={14} strokeWidth={3} /> Product check passed</div>
+        <div className="float f2" aria-hidden="true"><Check size={14} strokeWidth={3} /> 3 studio shots ready</div>
         <div className="float f3" aria-hidden="true"><Image src="/brand/kairos-mark-blue.png" alt="" width={422} height={480} /> 12 clips found</div>
       </div>
     </section>
@@ -397,7 +397,7 @@ export function Faq() {
   const qs = [
     ["Which videos work best with Kairos?", "Podcasts, lectures, interviews, vlogs and gaming videos. Kairos detects the genre and scores clips with weights made for that genre."],
     ["How does Kairos decide which clip is the best?", "A model scores each candidate on hook, self-containment, emotional peak, pacing, retention risk and genre fit. Code combines the scores and ranks them, and every clip shows its reasons."],
-    ["Will generated product photos change my product?", "No. Every image is checked against your original photo. If a check fails, Kairos puts your real product back or makes the image again."],
+    ["Will generated product photos change my product?", "They can, a little. The AI copies your product from your photo and is told to keep its shape, colours, label and logo. For clothing it also reads the real print. Check each image before you post it. An automatic product check is planned."],
     ["Can I turn a video into a LinkedIn carousel?", "Yes. Pick a finished video job as the source, and Kairos plans the slides from its transcript."],
     ["What files can I upload?", "MP4, MOV, MKV or WebM for video, and JPG, PNG or WebP for product photos."],
   ];
